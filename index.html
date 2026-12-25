@@ -93,6 +93,34 @@
     }
 
     /* Card frames */
+    .card-art-asset {
+      display: block;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .card-art-image {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .card-art-image[hidden] { display: none !important; }
+    .card-art-angel .card-art-image { object-position: 50% 34%; }
+    .card-art-dragon .card-art-image { object-position: 50% 26%; }
+
+    .card-art-fallback {
+      position: absolute;
+      inset: 0;
+      display: block;
+    }
+
+    .card-art-fallback[hidden] { display: none !important; }
+    .card-art-fallback svg { display: block; width: 100%; height: 100%; }
+
     .card-shell {
       position: relative;
       transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease, border-color 0.2s ease;
@@ -378,6 +406,861 @@
       color: #fde68a !important;
       background: rgba(245, 158, 11, 0.16);
       border-top: 2px solid #f7d97e;
+    }
+
+    /* Portrait-first app shell and safe-area handling */
+    :root {
+      color-scheme: dark;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    html, body {
+      min-width: 320px;
+      min-height: 100%;
+      height: 100dvh;
+      overscroll-behavior: none;
+    }
+
+    body {
+      background-color: #100e12;
+      background-image:
+        radial-gradient(ellipse at 50% 49%, rgba(196, 151, 70, 0.13), transparent 48%),
+        linear-gradient(135deg, rgba(104, 35, 44, 0.12), transparent 42%, rgba(64, 86, 74, 0.1));
+    }
+
+    button, [onclick] {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus-visible, [onclick]:focus-visible {
+      outline: 2px solid #f7d97e;
+      outline-offset: 2px;
+    }
+
+    #homeScreen {
+      padding-top: var(--safe-top);
+      padding-right: var(--safe-right);
+      padding-bottom: var(--safe-bottom);
+      padding-left: var(--safe-left);
+      background:
+        radial-gradient(ellipse 85% 34% at 50% 0%, rgba(176, 76, 48, 0.23), transparent 75%),
+        radial-gradient(ellipse 90% 44% at 50% 100%, rgba(165, 133, 59, 0.2), transparent 74%),
+        linear-gradient(155deg, rgba(15, 17, 18, 0.98), rgba(27, 21, 25, 0.98) 54%, rgba(17, 20, 18, 0.99));
+    }
+
+    #homeScreen > div:first-child {
+      min-height: 58px;
+      padding: 9px max(14px, var(--safe-left)) 9px max(14px, var(--safe-right));
+      background: rgba(10, 11, 12, 0.88);
+      border-bottom-color: rgba(205, 169, 91, 0.28);
+    }
+
+    #hubContent {
+      max-width: 760px;
+      padding: clamp(16px, 4vw, 30px);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(206, 166, 86, 0.38) transparent;
+    }
+
+    #homeScreen nav {
+      min-height: 68px;
+      padding-bottom: var(--safe-bottom);
+      background: rgba(9, 10, 11, 0.96);
+      border-top-color: rgba(205, 169, 91, 0.34);
+      box-shadow: 0 -12px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    #homeScreen nav .hub-tab {
+      min-height: 64px;
+      justify-content: center;
+      gap: 4px;
+      font-size: 10px;
+      color: #a7a29a;
+      border-top: 2px solid transparent;
+    }
+
+    #homeScreen nav .hub-tab > span:first-child {
+      font-size: 19px;
+      line-height: 1.1;
+      filter: saturate(0.82);
+    }
+
+    #homeScreen nav .hub-tab-active {
+      color: #f8df9b !important;
+      background: linear-gradient(180deg, rgba(199, 157, 73, 0.15), transparent 90%);
+      border-top-color: #e4c47d;
+    }
+
+    #hubContent h1, #hubContent h2 {
+      color: #f1dba8;
+      text-shadow: 0 2px 16px rgba(215, 164, 71, 0.15);
+    }
+
+    #hubContent > div:first-child:first-child {
+      margin: 0 0 22px;
+      padding: 20px 18px 18px;
+      text-align: left;
+      border: 1px solid rgba(202, 165, 91, 0.28);
+      border-radius: 12px;
+      background:
+        linear-gradient(112deg, rgba(19, 20, 19, 0.93), rgba(33, 25, 26, 0.84) 56%, rgba(27, 29, 24, 0.91)),
+        radial-gradient(ellipse at 8% 0%, rgba(225, 180, 91, 0.2), transparent 53%);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.28), inset 0 1px rgba(255, 255, 255, 0.04);
+    }
+
+    #hubContent > div:first-child:first-child > div:first-child {
+      width: 48px;
+      height: 48px;
+      margin: 0 0 12px;
+      animation-duration: 5s;
+    }
+
+    #hubContent > div:first-child:first-child h1 {
+      max-width: 15ch;
+      margin: 0;
+      font-size: clamp(22px, 7vw, 34px);
+      line-height: 1.1;
+    }
+
+    #hubContent > div:first-child:first-child > p {
+      margin-top: 10px;
+      font-size: 11px;
+      line-height: 1.7;
+    }
+
+    #hubContent button, #hubContent [onclick] {
+      touch-action: manipulation;
+    }
+
+    #hubContent .btn-gold, #hubContent .btn-obsidian {
+      min-height: 44px;
+      border-radius: 8px;
+    }
+
+    #hubContent .rounded-xl, #hubContent .rounded-lg {
+      border-radius: 8px;
+    }
+
+    #hubContent .grid.grid-cols-2.gap-2\.5.mb-3 > button {
+      min-height: 92px;
+      padding: 13px;
+      border-color: rgba(197, 164, 101, 0.23);
+      background: linear-gradient(145deg, rgba(39, 38, 34, 0.86), rgba(17, 18, 18, 0.94));
+      box-shadow: inset 0 1px rgba(255, 255, 255, 0.045);
+    }
+
+    #hubContent .grid.grid-cols-2.gap-2\.5.mb-3 > button:first-child {
+      min-height: 54px;
+      text-align: center;
+      border-color: rgba(237, 203, 121, 0.74);
+      box-shadow: 0 8px 26px rgba(163, 113, 34, 0.19), inset 0 1px rgba(255, 255, 255, 0.45);
+    }
+
+    #hubContent .space-y-2\.5 > div,
+    #hubContent .grid.grid-cols-1 > div,
+    #hubContent .grid.grid-cols-2 > button,
+    #hubContent .grid.grid-cols-2 > div {
+      border-color: rgba(190, 163, 108, 0.23);
+      background-color: rgba(20, 21, 20, 0.82);
+    }
+
+    /* Keep the five-lane duel readable without letting the page grow sideways. */
+    header {
+      padding-top: max(8px, var(--safe-top));
+      padding-left: max(12px, var(--safe-left));
+      padding-right: max(12px, var(--safe-right));
+      background-color: rgba(12, 12, 14, 0.7);
+      backdrop-filter: blur(12px);
+    }
+
+    main {
+      width: 100%;
+      padding-left: max(8px, var(--safe-left));
+      padding-right: max(8px, var(--safe-right));
+    }
+
+    #enemyField, #playerField {
+      min-width: 0;
+    }
+
+    #enemyField > *, #playerField > * {
+      min-width: 0;
+    }
+
+    footer {
+      padding-bottom: max(8px, var(--safe-bottom));
+      background-color: rgba(12, 12, 12, 0.62);
+      backdrop-filter: blur(12px);
+    }
+
+    #handTray {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(209, 171, 92, 0.42) transparent;
+      overscroll-behavior-x: contain;
+    }
+
+    #toastBox {
+      top: max(14px, calc(var(--safe-top) + 10px));
+      max-width: calc(100vw - 28px - var(--safe-left) - var(--safe-right));
+      text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        min-width: 320px;
+      }
+
+      #homeScreen > div:first-child {
+        gap: 8px;
+        padding-left: max(12px, var(--safe-left));
+        padding-right: max(12px, var(--safe-right));
+      }
+
+      #homeScreen > div:first-child > div:last-child {
+        gap: 5px;
+        font-size: 9px;
+      }
+
+      #homeScreen > div:first-child > div:last-child > span {
+        padding: 4px 6px;
+      }
+
+      #hubContent {
+        padding: 18px 15px 22px;
+      }
+
+      #hubContent > div:first-child:first-child {
+        padding: 17px 15px 16px;
+      }
+
+      #homeScreen nav .hub-tab {
+        min-height: 62px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+      }
+
+      header {
+        min-height: 76px;
+        gap: 6px;
+        padding-bottom: 8px;
+      }
+
+      header > div:first-child {
+        gap: 8px;
+      }
+
+      header > div:first-child > div:first-child > div {
+        width: 38px;
+        height: 38px;
+      }
+
+      header > div:first-child > div:last-child > div:nth-child(2) {
+        width: min(36vw, 154px);
+      }
+
+      header > div:first-child > div:last-child > div:nth-child(3) {
+        display: none;
+      }
+
+      #turnIndicatorText {
+        font-size: 9px;
+        white-space: nowrap;
+      }
+
+      header > div:nth-child(2) {
+        display: flex !important;
+        gap: 5px;
+        padding: 6px 8px;
+      }
+
+      header > div:last-child {
+        gap: 5px;
+      }
+
+      #homeBtn, #muteBtn {
+        min-width: 38px;
+        min-height: 40px;
+        justify-content: center;
+        padding: 6px 8px;
+      }
+
+      main {
+        justify-content: space-evenly;
+        gap: 6px;
+        padding-top: 5px;
+        padding-bottom: 5px;
+      }
+
+      main > section:first-child,
+      main > section:last-child {
+        max-height: none;
+        flex: 1 1 0;
+        min-height: 0;
+        gap: 5px;
+      }
+
+      #enemyField, #playerField {
+        gap: 4px;
+        max-height: 100%;
+        min-height: 0;
+        align-items: stretch;
+      }
+
+      #enemyField > *, #playerField > * {
+        min-height: 0;
+        padding: 3px;
+        border-radius: 8px;
+      }
+
+      #enemyField .text-center > div:first-child,
+      #playerField .text-center > div:first-child {
+        font-size: clamp(7px, 2.1vw, 9px);
+      }
+
+      #enemyField .text-center > div:nth-child(2),
+      #playerField .text-center > div:nth-child(2) {
+        font-size: 6px;
+      }
+
+      #enemyField .absolute.bottom-0,
+      #playerField .absolute.bottom-0 {
+        font-size: 6px;
+      }
+
+      main > section:nth-child(2) {
+        min-height: 43px;
+        gap: 5px;
+        padding: 5px 7px;
+        border-radius: 9px;
+      }
+
+      #sequenceChips {
+        gap: 2px;
+      }
+
+      #sequenceChips .seq-chip {
+        width: 18px;
+        height: 18px;
+        font-size: 9px;
+      }
+
+      #actionBanner {
+        font-size: 9px;
+        line-height: 1.2;
+      }
+
+      footer {
+        gap: 4px;
+        padding-top: 5px;
+        padding-left: max(9px, var(--safe-left));
+        padding-right: max(9px, var(--safe-right));
+      }
+
+      footer > div:first-child {
+        gap: 5px;
+      }
+
+      #handTray {
+        min-height: 64px;
+        gap: 6px;
+        padding: 5px 4px;
+      }
+
+      #handTray .hand-card {
+        width: clamp(126px, 39vw, 154px);
+        min-height: 54px;
+      }
+
+      #shuffleBtn {
+        min-height: 42px;
+        padding: 6px 8px;
+        font-size: 9px;
+        white-space: normal;
+        line-height: 1.1;
+        max-width: 78px;
+      }
+
+      footer > div:nth-child(2) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(148px, 0.92fr);
+        align-items: center;
+        gap: 8px;
+      }
+
+      footer > div:nth-child(2) > div:first-child {
+        gap: 7px;
+        min-width: 0;
+      }
+
+      footer > div:nth-child(2) > div:first-child > div:first-child > div {
+        width: 34px;
+        height: 34px;
+      }
+
+      footer > div:nth-child(2) > div:first-child > div:last-child > div:nth-child(2) {
+        width: min(30vw, 120px);
+      }
+
+      footer > div:nth-child(2) > div:first-child > div:last-child > div:nth-child(3) {
+        display: none;
+      }
+
+      footer > div:nth-child(2) > div:last-child {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+      }
+
+      #playTurnBtn {
+        grid-column: 1 / -1;
+        min-height: 40px;
+        padding: 6px 7px;
+        font-size: 9px;
+      }
+
+      #autoBtn, #speedBtn, #restartBtn {
+        min-height: 38px;
+        padding: 5px 6px;
+        font-size: 9px;
+      }
+
+      #restartBtn {
+        grid-column: 1 / -1;
+      }
+
+      #playerDeckBtn {
+        width: 38px;
+        height: 52px;
+      }
+
+      #playerDeckBtn svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      #playerDeckCount {
+        font-size: 8px;
+      }
+    }
+
+    @media (max-width: 370px) {
+      #resEnergy, #resGold, #resGems {
+        font-size: 8px;
+      }
+
+      #homeScreen > div:first-child > div:last-child > span {
+        padding-left: 4px;
+        padding-right: 4px;
+      }
+
+      #turnIndicatorText {
+        max-width: 84px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      footer > div:nth-child(2) {
+        grid-template-columns: minmax(0, 1fr) 142px;
+      }
+
+      #shuffleBtn {
+        max-width: 68px;
+        font-size: 8px;
+      }
+    }
+
+    @media (min-width: 900px) {
+      #hubContent {
+        padding-top: 36px;
+        padding-bottom: 36px;
+      }
+
+      #hubContent > div:first-child:first-child {
+        padding: 28px 30px;
+      }
+
+      main > section:first-child,
+      main > section:last-child {
+        max-height: 34vh;
+      }
+    }
+
+    #hubContent > * {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    #hubContent button {
+      min-height: 46px;
+      touch-action: manipulation;
+    }
+
+    #hubContent > div:first-child:first-child {
+      position: relative;
+      overflow: hidden;
+      border-color: rgba(224, 192, 119, 0.42);
+      background:
+        radial-gradient(ellipse at 92% 18%, rgba(162, 65, 53, 0.2), transparent 34%),
+        linear-gradient(125deg, rgba(28, 29, 25, 0.98), rgba(38, 28, 27, 0.95) 57%, rgba(22, 27, 25, 0.98));
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.32), inset 0 0 0 1px rgba(255, 255, 255, 0.035);
+    }
+
+    #hubContent > div:first-child:first-child::after {
+      position: absolute;
+      content: "REALMS  /  I";
+      top: 16px;
+      right: 15px;
+      color: rgba(233, 211, 157, 0.53);
+      font: 700 8px/1 'Inter', sans-serif;
+      letter-spacing: 0.12em;
+      writing-mode: vertical-rl;
+    }
+
+    #hubContent > div:first-child:first-child > div:first-child {
+      width: 52px;
+      height: 52px;
+      margin-bottom: 14px;
+      padding: 3px;
+      border: 1px solid rgba(226, 197, 126, 0.55);
+      border-radius: 50%;
+      background: rgba(8, 11, 12, 0.56);
+      box-shadow: 0 0 0 4px rgba(209, 165, 79, 0.08), 0 6px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    #hubContent .hub-home-kicker {
+      margin-bottom: 6px;
+      color: #d3b879;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+    }
+
+    #hubContent .hub-home-kicker span {
+      padding: 0 4px;
+      color: #bd6858;
+    }
+
+    #hubContent > div:first-child:first-child h1 {
+      max-width: 13ch;
+      color: #f5e5bb;
+      font-size: clamp(21px, 6.8vw, 32px);
+      line-height: 1.12;
+      text-shadow: 0 2px 18px rgba(224, 183, 96, 0.12);
+    }
+
+    #hubContent .hub-home-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      margin-top: 16px;
+      padding-top: 11px;
+      border-top: 1px solid rgba(224, 192, 119, 0.24);
+    }
+
+    #hubContent .hub-home-stats > span {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      gap: 4px;
+      padding: 0 8px;
+      border-right: 1px solid rgba(224, 192, 119, 0.17);
+    }
+
+    #hubContent .hub-home-stats > span:first-child {
+      padding-left: 0;
+    }
+
+    #hubContent .hub-home-stats > span:last-child {
+      padding-right: 0;
+      border-right: 0;
+    }
+
+    #hubContent .hub-home-stats small {
+      color: #aaa59a;
+      font-size: 7px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      white-space: nowrap;
+    }
+
+    #hubContent .hub-home-stats strong {
+      color: #f2d896;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    #hubContent .grid.grid-cols-2.gap-2\.5.mb-3 > button:first-child {
+      display: flex;
+      min-height: 76px;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 12px;
+      padding: 10px 15px;
+      border: 1px solid #f2d38c;
+      background: linear-gradient(115deg, #f8e6b3 0%, #e8c473 47%, #c58f3f 100%);
+      color: #281b0b;
+      text-align: left;
+      box-shadow: 0 8px 26px rgba(179, 128, 45, 0.26), inset 0 1px rgba(255, 255, 255, 0.72), inset 0 -2px rgba(91, 56, 20, 0.15);
+    }
+
+    #hubContent .home-primary-icon {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      flex: 0 0 38px;
+      place-items: center;
+      border: 1px solid rgba(84, 55, 22, 0.42);
+      border-radius: 50%;
+      background: rgba(255, 249, 225, 0.44);
+      font-size: 20px;
+    }
+
+    #hubContent .home-primary-copy {
+      display: flex;
+      min-width: 0;
+      flex: 1;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    #hubContent .home-primary-copy strong {
+      font: 800 14px/1.1 'Cinzel', serif;
+      letter-spacing: 0.035em;
+    }
+
+    #hubContent .home-primary-copy small {
+      color: #59451f;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    #hubContent .home-primary-arrow {
+      margin-left: auto;
+      color: #543b17;
+      font: 700 26px/1 'Inter', sans-serif;
+    }
+
+    #hubContent .grid.grid-cols-2.gap-2\.5.mb-3 > button:not(:first-child) {
+      position: relative;
+      min-height: 96px;
+      overflow: hidden;
+      padding: 12px 10px 11px 58px;
+      border-color: rgba(211, 185, 132, 0.35);
+      background: linear-gradient(145deg, rgba(42, 42, 36, 0.97), rgba(17, 20, 19, 0.98));
+      box-shadow: inset 0 1px rgba(255, 255, 255, 0.06), 0 8px 18px rgba(0, 0, 0, 0.2);
+    }
+
+    #hubContent .grid.grid-cols-2.gap-2\.5.mb-3 > button:not(:first-child)::before {
+      position: absolute;
+      top: 50%;
+      left: 12px;
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      transform: translateY(-50%);
+      border: 1px solid rgba(218, 191, 131, 0.35);
+      border-radius: 50%;
+      background: rgba(7, 10, 10, 0.5);
+      box-shadow: 0 0 0 4px rgba(218, 191, 131, 0.06);
+      content: "";
+    }
+
+    #hubContent .grid.grid-cols-2.gap-2\.5.mb-3 > button:not(:first-child) > div:first-child {
+      position: absolute;
+      z-index: 1;
+      top: 50%;
+      left: 12px;
+      width: 34px;
+      transform: translateY(-50%);
+      font-size: 18px;
+      line-height: 1;
+      text-align: center;
+    }
+
+    #hubContent .grid.grid-cols-2.gap-2\.5.mb-3 > button:nth-child(2) { border-left: 2px solid #c9ab6a; }
+    #hubContent .grid.grid-cols-2.gap-2\.5.mb-3 > button:nth-child(3) { border-left: 2px solid #b75b55; }
+    #hubContent .grid.grid-cols-2.gap-2\.5.mb-3 > button:nth-child(4) { border-left: 2px solid #79a9a4; }
+    #hubContent .grid.grid-cols-2.gap-2\.5.mb-3 > button:nth-child(5) { border-left: 2px solid #88a77c; }
+
+    #hubContent .grid.grid-cols-2.gap-2\.5.mb-3 > button:not(:first-child) > div:nth-child(2) {
+      margin-top: 0;
+      color: #f0dfb8;
+      font-size: 11px;
+      line-height: 1.2;
+    }
+
+    #hubContent .grid.grid-cols-2.gap-2\.5.mb-3 > button:not(:first-child) > div:nth-child(3) {
+      margin-top: 5px;
+      color: #c4c0b5;
+      font-size: 9px;
+      line-height: 1.25;
+    }
+
+    #hubContent .deck-card-row {
+      min-height: 76px;
+      border-color: rgba(205, 178, 119, 0.3);
+      background: linear-gradient(110deg, rgba(30, 30, 27, 0.98), rgba(18, 20, 19, 0.98));
+      color: #f2e7ce;
+      text-align: left;
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+    }
+
+    #hubContent .deck-card-row[aria-pressed="true"] {
+      border-color: rgba(230, 196, 115, 0.74);
+      background: linear-gradient(110deg, rgba(74, 56, 28, 0.7), rgba(25, 26, 22, 0.98));
+    }
+
+    #hubContent .deck-card-row:active {
+      transform: scale(0.985);
+    }
+
+    #hubContent .deck-card-art,
+    #hubContent .deck-card-info,
+    #hubContent .deck-card-name,
+    #hubContent .deck-card-stats,
+    #hubContent .deck-card-action {
+      display: block;
+    }
+
+    #hubContent .deck-card-art {
+      width: 42px;
+      height: 48px;
+      border: 1px solid rgba(215, 187, 124, 0.38);
+      border-radius: 5px;
+    }
+
+    #hubContent .deck-card-art svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    #hubContent .deck-card-name {
+      color: #f3e7cd;
+      font-size: 11px;
+    }
+
+    #hubContent .deck-card-stats {
+      margin-top: 3px;
+      color: #b7d5d6;
+      font-size: 10px;
+      line-height: 1.2;
+    }
+
+    #hubContent .deck-card-action {
+      margin-top: 4px;
+      color: #f0d48e;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    #hubContent .deck-card-action::before {
+      content: "+ ";
+    }
+
+    #hubContent .deck-card-action.is-equipped {
+      color: #c6d6a5;
+    }
+
+    #hubContent .deck-card-action.is-equipped::before {
+      content: "− ";
+    }
+
+    #hubContent .grid.grid-cols-2.gap-1\.5.mb-3 > button {
+      min-height: 72px;
+      padding: 10px;
+      border-color: rgba(198, 169, 111, 0.29);
+      background: linear-gradient(145deg, rgba(34, 34, 30, 0.95), rgba(17, 19, 19, 0.98));
+      color: #e8e2d5;
+      overflow-wrap: anywhere;
+    }
+
+    #hubContent .grid.grid-cols-2.gap-1\.5.mb-3 > button > div:first-child {
+      font-size: 10px;
+      line-height: 1.3;
+    }
+
+    #hubContent .grid.grid-cols-2.gap-1\.5.mb-3 > button > div:last-child {
+      margin-top: 5px;
+      color: #d4d0c7;
+      font-size: 9px;
+    }
+
+    #hubContent .space-y-2\.5 > div {
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #hubContent .space-y-2\.5 > div > div {
+      min-width: 0;
+      flex: 1 1 160px;
+      overflow-wrap: anywhere;
+    }
+
+    #hubContent .space-y-2\.5 > div > button {
+      flex: 0 0 auto;
+      min-width: 82px;
+      min-height: 46px;
+      text-align: center;
+    }
+
+    #hubContent .flex.gap-2.mt-2 {
+      flex-wrap: wrap;
+    }
+
+    #hubContent .flex.gap-2.mt-2 > button {
+      min-height: 44px;
+      padding: 8px 10px;
+    }
+
+    @media (max-width: 370px) {
+      #hubContent {
+        padding-right: 12px;
+        padding-left: 12px;
+        overflow-x: hidden;
+      }
+
+      #hubContent > div:first-child:first-child {
+        padding: 16px 13px 15px;
+      }
+
+      #hubContent > div:first-child:first-child::after {
+        right: 12px;
+      }
+
+      #hubContent .hub-home-stats > span {
+        padding-right: 5px;
+        padding-left: 5px;
+      }
+
+      #hubContent .hub-home-stats small {
+        font-size: 6px;
+      }
+
+      #hubContent .grid.grid-cols-2.gap-2\.5.mb-3 {
+        column-gap: 7px;
+        row-gap: 8px;
+      }
+
+      #hubContent .grid.grid-cols-2.gap-2\.5.mb-3 > button:not(:first-child) {
+        min-height: 90px;
+        padding-right: 7px;
+        padding-left: 51px;
+      }
+
+      #hubContent .grid.grid-cols-2.gap-2\.5.mb-3 > button:not(:first-child) > div:first-child,
+      #hubContent .grid.grid-cols-2.gap-2\.5.mb-3 > button:not(:first-child)::before {
+        left: 8px;
+      }
+
+      #hubContent .deck-card-row {
+        gap: 7px;
+      }
     }
   </style>
 </head>
@@ -1163,6 +2046,16 @@
             <path d="M46 46 L74 46" stroke="#fb923c" stroke-width="2.5" stroke-linecap="round"/>
           </svg>`
       };
+      const imageAssets = {
+        angelPortrait: { src: 'angel-improved.jpg', fallback: 'archangel', className: 'card-art-angel', alt: 'Celestial angel in golden armor' },
+        dragonLight: { src: 'dragon.jpg', fallback: 'sunDrake', className: 'card-art-dragon', alt: 'Fiery winged dragon' },
+        dragonDark: { src: 'dragon.jpg', fallback: 'abyssDrake', className: 'card-art-dragon', alt: 'Fiery winged dragon' }
+      };
+      const asset = imageAssets[artKey];
+      if (asset) {
+        const fallback = arts[asset.fallback] || arts.sunDrake;
+        return `<span class="card-art-asset ${asset.className}"><img class="card-art-image" src="${asset.src}" alt="${asset.alt}" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="card-art-fallback" hidden>${fallback}</span></span>`;
+      }
       return arts[artKey] || arts.sunDrake;
     }
 
@@ -1170,29 +2063,29 @@
      * 4. CARD DATA & DECK DEFINITIONS
      **********************************************************************/
     const LIGHT_DECK_TEMPLATE = [
-      { name: "Seraphic Sun-Drake", faction: "light", stars: 6, cost: 6, atk: 1550, hp: 3800, art: "sunDrake", skill: "Radiant Burn", skillType: "burn", skillDesc: "Deals +350 bonus radiant damage on hit." },
-      { name: "Archangel Michael", faction: "light", stars: 5, cost: 5, atk: 1900, hp: 4200, art: "archangel", skill: "Heaven's Verdict", skillType: "pierce", skillDesc: "Deals 450 piercing damage to Enemy Hero." },
-      { name: "Dawn-Bringer Dragon", faction: "light", stars: 5, cost: 4, atk: 1450, hp: 3500, art: "dawnDragon", skill: "Divine Heal", skillType: "heal", skillDesc: "Restores 500 HP to lowest ally." },
-      { name: "Valiant Seraph", faction: "light", stars: 5, cost: 5, atk: 1750, hp: 3700, art: "seraph", skill: "Holy Shield", skillType: "shield", skillDesc: "Heals self for 350 HP after attacking." },
-      { name: "Prismatic Wyrm", faction: "light", stars: 5, cost: 4, atk: 1300, hp: 3300, art: "prismatic", skill: "Starlight Cleave", skillType: "cleave", skillDesc: "Splashes 350 damage to adjacent foes." },
+      { name: "Seraphic Sun-Drake", faction: "light", stars: 6, cost: 6, atk: 1550, hp: 3800, art: "dragonLight", skill: "Radiant Burn", skillType: "burn", skillDesc: "Deals +350 bonus radiant damage on hit." },
+      { name: "Archangel Michael", faction: "light", stars: 5, cost: 5, atk: 1900, hp: 4200, art: "angelPortrait", skill: "Heaven's Verdict", skillType: "pierce", skillDesc: "Deals 450 piercing damage to Enemy Hero." },
+      { name: "Dawn-Bringer Dragon", faction: "light", stars: 5, cost: 4, atk: 1450, hp: 3500, art: "dragonLight", skill: "Divine Heal", skillType: "heal", skillDesc: "Restores 500 HP to lowest ally." },
+      { name: "Valiant Seraph", faction: "light", stars: 5, cost: 5, atk: 1750, hp: 3700, art: "angelPortrait", skill: "Holy Shield", skillType: "shield", skillDesc: "Heals self for 350 HP after attacking." },
+      { name: "Prismatic Wyrm", faction: "light", stars: 5, cost: 4, atk: 1300, hp: 3300, art: "dragonLight", skill: "Starlight Cleave", skillType: "cleave", skillDesc: "Splashes 350 damage to adjacent foes." },
       { name: "Celestial Griffin", faction: "light", stars: 4, cost: 3, atk: 1400, hp: 3100, art: "dawnDragon", skill: "Wind Strike", skillType: "burn", skillDesc: "Deals +300 bonus damage on hit." },
-      { name: "Radiant Cleric", faction: "light", stars: 4, cost: 2, atk: 1200, hp: 3400, art: "seraph", skill: "Graceful Mend", skillType: "heal", skillDesc: "Restores 600 HP to Archon Lyra." },
+      { name: "Radiant Cleric", faction: "light", stars: 4, cost: 2, atk: 1200, hp: 3400, art: "angelPortrait", skill: "Graceful Mend", skillType: "heal", skillDesc: "Restores 600 HP to Archon Lyra." },
       { name: "Solar Phoenix", faction: "light", stars: 5, cost: 4, atk: 1650, hp: 3200, art: "sunDrake", skill: "Solar Flare", skillType: "cleave", skillDesc: "Splashes 400 damage to adjacent foes." },
-      { name: "Aegis Paladin", faction: "light", stars: 4, cost: 3, atk: 1350, hp: 4000, art: "archangel", skill: "Sanctuary", skillType: "shield", skillDesc: "Restores 400 HP to self." },
+      { name: "Aegis Paladin", faction: "light", stars: 4, cost: 3, atk: 1350, hp: 4000, art: "angelPortrait", skill: "Sanctuary", skillType: "shield", skillDesc: "Restores 400 HP to self." },
       { name: "Judgment Spear", faction: "light", stars: 5, cost: 5, atk: 1850, hp: 3300, art: "prismatic", skill: "Smite", skillType: "pierce", skillDesc: "Deals 500 piercing damage to Enemy Hero." }
     ];
 
     const DARK_DECK_TEMPLATE = [
-      { name: "Abyssal Drake", faction: "dark", stars: 5, cost: 5, atk: 1650, hp: 3400, art: "abyssDrake", skill: "Hellfire Breath", skillType: "burn", skillDesc: "Deals +350 bonus fire damage on hit." },
+      { name: "Abyssal Drake", faction: "dark", stars: 5, cost: 5, atk: 1650, hp: 3400, art: "dragonDark", skill: "Hellfire Breath", skillType: "burn", skillDesc: "Deals +350 bonus fire damage on hit." },
       { name: "Demon Lord Malakor", faction: "dark", stars: 6, cost: 6, atk: 1800, hp: 4100, art: "demonLord", skill: "Soul Drain", skillType: "lifesteal", skillDesc: "Heals self for 400 HP on attack." },
-      { name: "Shadow Wyrm", faction: "dark", stars: 4, cost: 3, atk: 1400, hp: 3250, art: "shadowWyrm", skill: "Void Cleave", skillType: "cleave", skillDesc: "Splashes 300 damage to adjacent foes." },
+      { name: "Shadow Wyrm", faction: "dark", stars: 4, cost: 3, atk: 1400, hp: 3250, art: "dragonDark", skill: "Void Cleave", skillType: "cleave", skillDesc: "Splashes 300 damage to adjacent foes." },
       { name: "Fallen Archangel", faction: "dark", stars: 5, cost: 5, atk: 1950, hp: 3900, art: "fallenAngel", skill: "Dark Pierce", skillType: "pierce", skillDesc: "Deals 450 piercing damage to Archon Lyra." },
       { name: "Infernal Behemoth", faction: "dark", stars: 5, cost: 5, atk: 1500, hp: 4500, art: "behemoth", skill: "Molten Armor", skillType: "shield", skillDesc: "Restores 350 HP to self." },
       { name: "Dread Knight", faction: "dark", stars: 4, cost: 3, atk: 1550, hp: 3300, art: "demonLord", skill: "Cursed Blade", skillType: "burn", skillDesc: "Deals +300 bonus shadow damage." },
       { name: "Void Lich", faction: "dark", stars: 5, cost: 4, atk: 1350, hp: 3000, art: "fallenAngel", skill: "Dark Mend", skillType: "heal", skillDesc: "Restores 500 HP to lowest ally." },
       { name: "Obsidian Gargoyle", faction: "dark", stars: 4, cost: 2, atk: 1250, hp: 3800, art: "behemoth", skill: "Stone Skin", skillType: "shield", skillDesc: "Restores 400 HP to self." },
       { name: "Blood Reaver", faction: "dark", stars: 5, cost: 4, atk: 1700, hp: 3100, art: "abyssDrake", skill: "Bloodlust", skillType: "lifesteal", skillDesc: "Drains 450 HP on attack." },
-      { name: "Nether Wyvern", faction: "dark", stars: 4, cost: 3, atk: 1450, hp: 3200, art: "shadowWyrm", skill: "Blight Splash", skillType: "cleave", skillDesc: "Splashes 300 damage to adjacent foes." }
+      { name: "Nether Wyvern", faction: "dark", stars: 4, cost: 3, atk: 1450, hp: 3200, art: "dragonDark", skill: "Blight Splash", skillType: "cleave", skillDesc: "Splashes 300 damage to adjacent foes." }
     ];
 
     /**********************************************************************
@@ -2102,11 +2995,16 @@
           <div class="w-16 h-16 mx-auto mb-2 crest-glow">
             <svg viewBox="0 0 120 120" class="w-full h-full"><circle cx="60" cy="60" r="50" fill="rgba(15,11,18,0.8)" stroke="#f7d97e" stroke-width="2"/><path d="M58 28 C34 28,20 44,24 68 C34 58,44 58,56 68 Z" fill="#f7d97e"/><path d="M62 28 C86 28,100 44,96 68 C86 58,76 58,64 68 Z" fill="#ef4444"/><path d="M60 18 L64 34 L61 84 L60 100 L59 84 L56 34 Z" fill="#fff"/></svg>
           </div>
+          <div class="hub-home-kicker">THE DIVIDED REALMS <span>•</span> SEASON I</div>
           <h1 class="font-fantasy text-2xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-b from-amber-100 via-amber-300 to-amber-600">CELESTIAL VS ABYSS</h1>
-          <p class="text-[11px] text-amber-100/75 mt-1">Deck Power <strong class="text-amber-300">${getDeckPower().toLocaleString()}</strong> • Cost <strong class="text-sky-300">${getActiveDeckCost()}/${playerData.maxDeckCost}</strong> • Rank <strong class="text-rose-300">#${playerData.arenaRank}</strong></p>
+          <div class="hub-home-stats">
+            <span><small>DECK POWER</small><strong>${getDeckPower().toLocaleString()}</strong></span>
+            <span><small>DECK COST</small><strong>${getActiveDeckCost()} / ${playerData.maxDeckCost}</strong></span>
+            <span><small>ARENA RANK</small><strong>#${playerData.arenaRank}</strong></span>
+          </div>
         </div>
         <div class="grid grid-cols-2 gap-2.5 mb-3">
-          <button onclick="launchBattle({mode:'quick'})" class="btn-gold col-span-2 py-3 rounded-xl font-fantasy text-sm font-extrabold uppercase tracking-wider">⚔ Quick Battle (5-Slot Duel)</button>
+          <button onclick="launchBattle({mode:'quick'})" class="btn-gold col-span-2 py-3 rounded-xl font-fantasy text-sm font-extrabold uppercase tracking-wider"><span class="home-primary-icon">⚔</span><span class="home-primary-copy"><strong>Enter the Fray</strong><small>Quick battle · 5-slot duel</small></span><span class="home-primary-arrow" aria-hidden="true">›</span></button>
           <button onclick="switchHubTab('map')" class="btn-obsidian p-3 rounded-xl text-left"><div class="text-base">🗺️</div><div class="font-fantasy text-xs font-bold text-amber-200 mt-1">Campaign Map</div><div class="text-[10px] text-slate-400">${stars}/${MAP_STAGES.length * 3} ★ Cleared</div></button>
           <button onclick="switchHubTab('arena')" class="btn-obsidian p-3 rounded-xl text-left"><div class="text-base">🏆</div><div class="font-fantasy text-xs font-bold text-rose-200 mt-1">Arena (Local Bot)</div><div class="text-[10px] text-slate-400">Rank #${playerData.arenaRank} • ${playerData.arenaTickets} Tickets</div></button>
           <button onclick="switchHubTab('deck')" class="btn-obsidian p-3 rounded-xl text-left"><div class="text-base">🃏</div><div class="font-fantasy text-xs font-bold text-sky-200 mt-1">Deck & Runes</div><div class="text-[10px] text-slate-400">${playerData.activeDeckIds.length}/10 Cards Equipped</div></button>
@@ -2140,11 +3038,12 @@
       const cardsHtml = playerData.collection.map(inst => {
         const c = getOwnedStats(inst);
         const inDeck = playerData.activeDeckIds.includes(inst.uid);
-        return `<div onclick='toggleDeckCard("${inst.uid}")' class="p-2 rounded-xl border cursor-pointer flex items-center gap-2 ${inDeck ? 'bg-amber-950/60 border-amber-300' : 'bg-black/50 border-slate-700'}">
-          <div class="w-10 h-11 rounded overflow-hidden shrink-0">${getArtSVG(c.art)}</div>
-          <div class="min-w-0 flex-1 leading-tight"><div class="text-[10px] font-extrabold text-amber-100 truncate">${c.name} <span class="text-emerald-300">Lv.${c.level}</span></div>
-          <div class="text-[9px] text-sky-300">Cost ${c.cost} • ⚔${c.atk} ♥${c.hp}</div>
-          <div class="text-[8px] font-bold ${inDeck ? 'text-amber-300' : 'text-slate-400'}">${inDeck ? 'IN DECK' : 'Tap to Add'}</div></div></div>`;
+        const actionLabel = inDeck ? 'Remove from deck' : 'Add to deck';
+        return `<button type="button" onclick='toggleDeckCard("${inst.uid}")' aria-pressed="${inDeck}" aria-label="${actionLabel}: ${c.name}" class="deck-card-row w-full p-2 rounded-xl border cursor-pointer flex items-center gap-2 ${inDeck ? 'bg-amber-950/60 border-amber-300' : 'bg-black/50 border-slate-700'}">
+          <span class="deck-card-art w-10 h-11 rounded overflow-hidden shrink-0">${getArtSVG(c.art)}</span>
+          <span class="deck-card-info min-w-0 flex-1 leading-tight"><span class="deck-card-name text-[10px] font-extrabold text-amber-100 truncate">${c.name} <span class="text-emerald-300">Lv.${c.level}</span></span>
+          <span class="deck-card-stats text-[9px] text-sky-300">Cost ${c.cost} • ⚔${c.atk} ♥${c.hp}</span>
+          <span class="deck-card-action ${inDeck ? 'is-equipped' : ''}">${actionLabel}</span></span></button>`;
       }).join('');
       el.innerHTML = `<div class="flex items-center justify-between mb-2"><h2 class="font-fantasy text-lg font-bold text-amber-200">Deck Builder</h2>
         <span class="text-xs font-extrabold ${cost > playerData.maxDeckCost ? 'text-red-400' : 'text-sky-300'}">Cost: ${cost}/${playerData.maxDeckCost} • ${playerData.activeDeckIds.length}/10</span></div>
