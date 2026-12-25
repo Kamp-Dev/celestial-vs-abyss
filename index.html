@@ -1,0 +1,2345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Celestial vs. Abyss — 5-Slot Card Battle</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Cinzel for gothic fantasy headers, Inter for crisp UI numbers -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --gold-bright: #f7d97e;
+      --gold-mid: #c9973e;
+      --gold-dark: #6b4b16;
+      --marble-light: #f4efe6;
+      --crimson-bright: #ff4d4d;
+      --crimson-mid: #9e1b24;
+      --obsidian: #131118;
+      --violet-glow: #9f5cff;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      background-color: #0e0c12;
+      color: #f4efe6;
+    }
+
+    .font-fantasy {
+      font-family: 'Cinzel', serif;
+    }
+
+    /* Dramatic split temple arena background */
+    .arena-bg {
+      position: relative;
+      background:
+        /* Top dark infernal glow */
+        radial-gradient(ellipse 70% 40% at 50% 0%, rgba(165, 28, 36, 0.38) 0%, rgba(25, 12, 22, 0.0) 70%),
+        /* Bottom sunlit golden marble glow */
+        radial-gradient(ellipse 75% 45% at 50% 100%, rgba(235, 189, 89, 0.32) 0%, rgba(244, 239, 230, 0.0) 70%),
+        /* Center stone divider glow */
+        linear-gradient(180deg,
+          #16121b 0%,
+          #211722 34%,
+          #2d2428 47%,
+          #443a32 50%,
+          #4a4134 53%,
+          #2d2720 68%,
+          #1c1814 100%
+        );
+    }
+
+    /* Subtle gothic stone texture grid overlay */
+    .arena-bg::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 64px 64px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Ornate flame braziers */
+    .brazier-glow-enemy {
+      box-shadow: 0 0 36px 10px rgba(255, 72, 36, 0.45), inset 0 0 12px rgba(255, 140, 60, 0.6);
+      animation: flicker 2.2s infinite alternate ease-in-out;
+    }
+
+    .brazier-glow-player {
+      box-shadow: 0 0 36px 10px rgba(247, 217, 126, 0.45), inset 0 0 12px rgba(255, 240, 180, 0.7);
+      animation: flicker 2.8s infinite alternate ease-in-out;
+    }
+
+    @keyframes flicker {
+      0% { opacity: 0.78; transform: scale(0.96); }
+      100% { opacity: 1; transform: scale(1.06); }
+    }
+
+    /* Card frames */
+    .card-shell {
+      position: relative;
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+      cursor: pointer;
+    }
+
+    .card-shell:hover {
+      transform: translateY(-4px) scale(1.02);
+      z-index: 15;
+    }
+
+    .card-light {
+      background: linear-gradient(160deg, #fffdf8 0%, #ede3ce 55%, #d9c59d 100%);
+      border: 2px solid #d4a64a;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.8);
+      color: #2c2112;
+    }
+
+    .card-dark {
+      background: linear-gradient(160deg, #27202e 0%, #191420 55%, #100c14 100%);
+      border: 2px solid #7c2d3b;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(190, 75, 110, 0.28);
+      color: #f3e8ee;
+    }
+
+    .card-slot-empty {
+      background: rgba(15, 12, 18, 0.38);
+      border: 1.5px dashed rgba(212, 166, 74, 0.28);
+    }
+
+    .card-slot-empty.enemy {
+      border-color: rgba(190, 62, 74, 0.32);
+    }
+
+    /* Active attacking highlight */
+    .card-active-light {
+      border-color: #fff2b2 !important;
+      box-shadow: 0 0 26px rgba(247, 217, 126, 0.95), 0 0 50px rgba(255, 196, 56, 0.55) !important;
+      z-index: 30 !important;
+    }
+
+    .card-active-dark {
+      border-color: #ff6b6b !important;
+      box-shadow: 0 0 26px rgba(255, 72, 72, 0.95), 0 0 50px rgba(180, 32, 62, 0.65) !important;
+      z-index: 30 !important;
+    }
+
+    /* Lunge animations */
+    @keyframes lungeUp {
+      0% { transform: translateY(0) scale(1); }
+      38% { transform: translateY(-28px) scale(1.07); }
+      60% { transform: translateY(-18px) scale(1.04); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    @keyframes lungeDown {
+      0% { transform: translateY(0) scale(1); }
+      38% { transform: translateY(28px) scale(1.07); }
+      60% { transform: translateY(18px) scale(1.04); }
+      100% { transform: translateY(0) scale(1); }
+    }
+
+    .animate-lunge-up {
+      animation: lungeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 40;
+    }
+
+    .animate-lunge-down {
+      animation: lungeDown 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 40;
+    }
+
+    /* Hit shake & flash */
+    @keyframes hitShake {
+      0%, 100% { transform: translateX(0); filter: brightness(1); }
+      15% { transform: translateX(-7px) rotate(-1.5deg); filter: brightness(1.85) saturate(1.4); }
+      35% { transform: translateX(7px) rotate(1.5deg); filter: brightness(1.5); }
+      55% { transform: translateX(-5px); }
+      75% { transform: translateX(4px); }
+    }
+
+    .animate-hit {
+      animation: hitShake 0.36s ease;
+    }
+
+    /* Heal pulse */
+    @keyframes healPulse {
+      0% { filter: brightness(1); }
+      45% { filter: brightness(1.5) drop-shadow(0 0 12px #4ade80); }
+      100% { filter: brightness(1); }
+    }
+
+    .animate-heal {
+      animation: healPulse 0.45s ease;
+    }
+
+    /* Death shatter */
+    @keyframes shatterOut {
+      0% { opacity: 1; transform: scale(1) rotate(0deg); filter: brightness(2); }
+      50% { opacity: 0.7; transform: scale(1.08) rotate(3deg); filter: grayscale(0.6) brightness(0.7); }
+      100% { opacity: 0; transform: scale(0.45) rotate(-8deg) translateY(14px); filter: grayscale(1) blur(2px); }
+    }
+
+    .animate-shatter {
+      animation: shatterOut 0.45s ease-in forwards;
+      pointer-events: none;
+    }
+
+    /* Floating damage/heal text */
+    @keyframes floatUpFade {
+      0% { opacity: 0; transform: translate(-50%, 8px) scale(0.7); }
+      18% { opacity: 1; transform: translate(-50%, -10px) scale(1.18); }
+      80% { opacity: 1; transform: translate(-50%, -34px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -48px) scale(0.9); }
+    }
+
+    .float-num {
+      position: absolute;
+      left: 50%;
+      top: 42%;
+      pointer-events: none;
+      z-index: 60;
+      font-weight: 800;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.95), 0 0 12px rgba(0,0,0,0.75);
+      animation: floatUpFade 0.95s ease-out forwards;
+      white-space: nowrap;
+    }
+
+    /* Deck pile stacked card look */
+    .deck-stack-light {
+      background: linear-gradient(135deg, #f3d277 0%, #b8842a 100%);
+      border: 2px solid #fff3c4;
+      box-shadow: 0 4px 0 #7a5417, 0 8px 18px rgba(247, 217, 126, 0.4);
+    }
+
+    .deck-stack-dark {
+      background: linear-gradient(135deg, #3c1f2b 0%, #191119 100%);
+      border: 2px solid #a83244;
+      box-shadow: 0 4px 0 #140b10, 0 8px 18px rgba(175, 42, 62, 0.4);
+    }
+
+    .grave-stack {
+      background: rgba(18, 16, 22, 0.75);
+      border: 1.5px solid rgba(140, 130, 150, 0.35);
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Empty deck state (0/10) */
+    .deck-empty {
+      background: rgba(15, 12, 18, 0.45);
+      border: 2px dashed rgba(212, 166, 74, 0.45);
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.7);
+    }
+    .deck-empty.dark {
+      border-color: rgba(190, 62, 74, 0.45);
+    }
+
+    /* Shuffle shake animation */
+    @keyframes deckShuffle {
+      0%, 100% { transform: translateX(0) rotate(0deg) scale(1); }
+      20% { transform: translateX(-5px) rotate(-6deg) scale(1.06); }
+      40% { transform: translateX(5px) rotate(6deg) scale(1.08); }
+      60% { transform: translateX(-4px) rotate(-4deg) scale(1.06); }
+      80% { transform: translateX(4px) rotate(4deg) scale(1.04); }
+    }
+    .animate-shuffle {
+      animation: deckShuffle 0.48s ease-in-out;
+    }
+
+    /* Hand card styling */
+    .hand-card {
+      transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .hand-card:hover {
+      transform: translateY(-6px) scale(1.05);
+      z-index: 30;
+    }
+    .hand-card-selected {
+      transform: translateY(-10px) scale(1.08) !important;
+      border-color: #fff2b2 !important;
+      box-shadow: 0 0 18px rgba(247, 217, 126, 0.95), 0 8px 20px rgba(0, 0, 0, 0.7) !important;
+      z-index: 35 !important;
+    }
+
+    /* Highlighted open slot during deploy */
+    @keyframes slotPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(247, 217, 126, 0.45); border-color: rgba(247, 217, 126, 0.7); }
+      50% { box-shadow: 0 0 16px 2px rgba(247, 217, 126, 0.7); border-color: #fff2b2; }
+    }
+    .slot-deploy-ready {
+      animation: slotPulse 1.3s infinite ease-in-out;
+      background: rgba(247, 217, 126, 0.12) !important;
+      cursor: pointer;
+    }
+    .slot-deploy-ready:hover {
+      background: rgba(247, 217, 126, 0.24) !important;
+      transform: scale(1.02);
+    }
+
+    /* Sleek thin scrollbars for combat log */
+    .log-scroll::-webkit-scrollbar {
+      width: 3px;
+    }
+    .log-scroll::-webkit-scrollbar-thumb {
+      background: rgba(212, 166, 74, 0.35);
+      border-radius: 3px;
+    }
+
+    /* Action button styling */
+    .btn-gold {
+      background: linear-gradient(180deg, #f5d37a 0%, #c8912d 100%);
+      border: 1px solid #fff2be;
+      color: #241807;
+      box-shadow: 0 3px 10px rgba(200, 145, 45, 0.4), inset 0 1px 0 rgba(255,255,255,0.6);
+      transition: all 0.15s ease;
+    }
+    .btn-gold:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    .btn-gold:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-obsidian {
+      background: linear-gradient(180deg, #2d2635 0%, #1a1521 100%);
+      border: 1px solid rgba(212, 166, 74, 0.4);
+      color: #efe4cc;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      transition: all 0.15s ease;
+    }
+    .btn-obsidian:hover:not(:disabled) {
+      border-color: #f5d37a;
+      background: linear-gradient(180deg, #3b3146 0%, #241d2d 100%);
+    }
+    .btn-obsidian.active-toggle {
+      background: linear-gradient(180deg, #8b2030 0%, #59111c 100%);
+      border-color: #ff7a7a;
+      color: #fff;
+      box-shadow: 0 0 14px rgba(255, 72, 72, 0.45);
+    }
+
+    /* Particle FX canvas */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 55;
+    }
+
+    /* Custom subtle divider line */
+    .divider-gold {
+      background: linear-gradient(90deg, rgba(212,166,74,0.05) 0%, rgba(212,166,74,0.65) 50%, rgba(212,166,74,0.05) 100%);
+    }
+
+    /* Home Screen Overlay */
+    #homeScreen {
+      background:
+        radial-gradient(ellipse 65% 45% at 50% 0%, rgba(165, 28, 36, 0.45) 0%, transparent 70%),
+        radial-gradient(ellipse 75% 50% at 50% 100%, rgba(247, 217, 126, 0.35) 0%, transparent 70%),
+        linear-gradient(180deg, rgba(16, 11, 20, 0.96) 0%, rgba(26, 18, 28, 0.94) 50%, rgba(20, 16, 12, 0.97) 100%);
+      backdrop-filter: blur(8px);
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    #homeScreen.hidden-screen {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    @keyframes crestPulse {
+      0%, 100% { filter: drop-shadow(0 0 18px rgba(247, 217, 126, 0.45)); transform: scale(1); }
+      50% { filter: drop-shadow(0 0 32px rgba(247, 217, 126, 0.85)); transform: scale(1.03); }
+    }
+    .crest-glow {
+      animation: crestPulse 3.6s infinite ease-in-out;
+    }
+    .hub-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
+    .hub-scroll::-webkit-scrollbar-thumb { background: rgba(212, 166, 74, 0.35); border-radius: 4px; }
+    .hub-tab-active {
+      color: #fde68a !important;
+      background: rgba(245, 158, 11, 0.16);
+      border-top: 2px solid #f7d97e;
+    }
+  </style>
+</head>
+<body class="arena-bg flex flex-col justify-between h-screen w-screen overflow-hidden select-none">
+
+  <!-- ==================== FULL HUB & HOME SCREEN OVERLAY ==================== -->
+  <div id="homeScreen" class="fixed inset-0 z-50 flex flex-col overflow-hidden">
+    <!-- Persistent Top Resource Bar -->
+    <div class="shrink-0 flex items-center justify-between gap-2 px-3 py-2 bg-black/75 border-b border-amber-500/35">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-full border border-amber-300 bg-amber-950 flex items-center justify-center text-xs font-extrabold text-amber-200 shrink-0" id="hubLevelBadge">1</div>
+        <div class="min-w-0 leading-tight">
+          <div class="font-fantasy text-[11px] font-bold text-amber-100 truncate">Archon Lyra</div>
+          <div class="w-16 h-1.5 rounded-full bg-slate-800 overflow-hidden mt-0.5"><div id="hubXpBar" class="h-full bg-amber-400" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 text-[10px] font-extrabold shrink-0">
+        <span class="px-1.5 py-0.5 rounded bg-emerald-950/90 border border-emerald-500/40 text-emerald-200" title="Energy">⚡ <span id="resEnergy">60/60</span></span>
+        <span class="px-1.5 py-0.5 rounded bg-amber-950/90 border border-amber-500/40 text-amber-200" title="Gold">🪙 <span id="resGold">25,000</span></span>
+        <span class="px-1.5 py-0.5 rounded bg-sky-950/90 border border-sky-500/40 text-sky-200" title="Gems">💎 <span id="resGems">600</span></span>
+      </div>
+    </div>
+
+    <!-- Scrollable Hub Content Area -->
+    <div id="hubContent" class="flex-1 overflow-y-auto hub-scroll p-3 sm:p-5 max-w-4xl w-full mx-auto"></div>
+
+    <!-- Bottom 5-Tab Navigation Bar -->
+    <nav class="shrink-0 grid grid-cols-5 bg-black/90 border-t border-amber-500/35">
+      <button data-tab="home" class="hub-tab hub-tab-active py-2 flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400"><span>🏰</span><span>Home</span></button>
+      <button data-tab="map" class="hub-tab py-2 flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400"><span>🗺️</span><span>Map</span></button>
+      <button data-tab="deck" class="hub-tab py-2 flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400"><span>🃏</span><span>Deck</span></button>
+      <button data-tab="temple" class="hub-tab py-2 flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400"><span>⛩️</span><span>Temple</span></button>
+      <button data-tab="store" class="hub-tab py-2 flex flex-col items-center gap-0.5 text-[10px] font-bold text-slate-400"><span>✨</span><span>Store</span></button>
+    </nav>
+  </div>
+
+  <!-- Toast / Message Box (No alert/confirm) -->
+  <div id="toastBox" class="fixed top-14 left-1/2 -translate-x-1/2 z-[70] hidden px-4 py-2 rounded-xl bg-black/90 border border-amber-400/70 text-amber-100 text-xs font-bold shadow-2xl"></div>
+
+  <!-- Ambient glowing braziers on arena edges -->
+  <div class="fixed left-3 top-20 w-3 h-3 rounded-full bg-orange-500 brazier-glow-enemy pointer-events-none z-0"></div>
+  <div class="fixed right-3 top-20 w-3 h-3 rounded-full bg-orange-500 brazier-glow-enemy pointer-events-none z-0"></div>
+  <div class="fixed left-3 bottom-24 w-3 h-3 rounded-full bg-amber-300 brazier-glow-player pointer-events-none z-0"></div>
+  <div class="fixed right-3 bottom-24 w-3 h-3 rounded-full bg-amber-300 brazier-glow-player pointer-events-none z-0"></div>
+
+  <!-- Particle FX Overlay Canvas -->
+  <canvas id="fxCanvas"></canvas>
+
+  <!-- ==================== TOP BAR: ENEMY HEADER ==================== -->
+  <header class="relative z-20 flex items-center justify-between px-3 sm:px-5 py-2 border-b border-red-900/50 bg-gradient-to-b from-black/80 via-[#1b1117]/85 to-transparent shrink-0">
+    <!-- Enemy Hero Profile -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="relative shrink-0">
+        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full border-2 border-red-500/80 bg-[#1a0d12] overflow-hidden shadow-[0_0_14px_rgba(220,38,38,0.45)] flex items-center justify-center">
+          <!-- Lord Vane SVG Portrait -->
+          <svg viewBox="0 0 64 64" class="w-full h-full">
+            <defs>
+              <radialGradient id="vaneBg" cx="50%" cy="35%" r="65%">
+                <stop offset="0%" stop-color="#5a1420"/>
+                <stop offset="100%" stop-color="#11090d"/>
+              </radialGradient>
+            </defs>
+            <rect width="64" height="64" fill="url(#vaneBg)"/>
+            <!-- Horns -->
+            <path d="M18 24 C10 14, 11 8, 17 5 C17 12, 20 17, 25 20 Z" fill="#2b1b22" stroke="#991b1b" stroke-width="1"/>
+            <path d="M46 24 C54 14, 53 8, 47 5 C47 12, 44 17, 39 20 Z" fill="#2b1b22" stroke="#991b1b" stroke-width="1"/>
+            <!-- Collar/Shoulders -->
+            <path d="M8 62 L18 42 L32 48 L46 42 L56 62 Z" fill="#1b141a" stroke="#b91c1c" stroke-width="1.2"/>
+            <!-- Head -->
+            <path d="M21 23 C21 16, 43 16, 43 23 L41 37 C41 44, 32 48, 32 48 C32 48, 23 44, 23 37 Z" fill="#d6c6c8"/>
+            <!-- Dark Hair -->
+            <path d="M19 26 C18 14, 46 14, 45 26 C42 21, 36 18, 32 20 C28 18, 22 21, 19 26 Z" fill="#181218"/>
+            <!-- Glowing Eyes -->
+            <ellipse cx="27" cy="30" rx="2.6" ry="1.4" fill="#ff3b3b"/>
+            <ellipse cx="37" cy="30" rx="2.6" ry="1.4" fill="#ff3b3b"/>
+            <circle cx="27" cy="30" r="0.8" fill="#ffe0e0"/>
+            <circle cx="37" cy="30" r="0.8" fill="#ffe0e0"/>
+            <!-- Brow & Mouth -->
+            <path d="M23 27 L29 28.5 M41 27 L35 28.5" stroke="#26171d" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M28 40 Q32 38 36 40" stroke="#451a24" stroke-width="1.3" fill="none"/>
+          </svg>
+        </div>
+        <span class="absolute -bottom-1 -right-1 px-1.5 py-0.5 text-[9px] font-extrabold rounded-full bg-red-950 border border-red-400 text-red-100 leading-none">65</span>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h2 class="font-fantasy text-xs sm:text-sm font-bold tracking-wide text-red-100 truncate">Lord Vane <span class="text-red-400 text-[11px]">(Abyss)</span></h2>
+          <span class="hidden md:inline-block text-[9px] font-bold tracking-widest uppercase px-1.5 py-0.5 rounded bg-red-950/80 border border-red-800/70 text-red-300">Abyssal Horde</span>
+        </div>
+        <!-- Enemy HP Bar -->
+        <div class="mt-1 w-40 sm:w-56 h-3.5 rounded-full bg-black/70 border border-red-800/80 overflow-hidden relative shadow-inner">
+          <div id="enemyHpBar" class="h-full bg-gradient-to-r from-red-800 via-red-600 to-rose-400 transition-all duration-300" style="width: 100%;"></div>
+          <span id="enemyHpText" class="absolute inset-0 flex items-center justify-center text-[9px] font-extrabold text-white drop-shadow">20,000 / 20,000</span>
+        </div>
+        <!-- Enemy Mana Bar -->
+        <div class="mt-1 flex items-center gap-1.5">
+          <span class="text-[9px] font-extrabold text-purple-300 uppercase tracking-wider">Mana</span>
+          <span id="enemyManaText" class="text-[9px] font-extrabold text-purple-100 bg-purple-950/80 border border-purple-500/60 px-1.5 rounded">3 / 3</span>
+          <div id="enemyManaOrbs" class="hidden sm:flex items-center gap-0.5"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Turn Indicator Pill -->
+    <div class="hidden sm:flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/65 border border-amber-500/45 shadow-[0_0_18px_rgba(0,0,0,0.6)]">
+      <span id="turnIndicatorDot" class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
+      <span id="turnIndicatorText" class="font-fantasy text-[11px] md:text-xs font-bold tracking-wider text-amber-100 uppercase">TURN 1 — READY</span>
+    </div>
+
+    <!-- Top Right Utilities -->
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="homeBtn" class="btn-obsidian px-2.5 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-1.5" title="Return to Home Screen">
+        <span>🏠</span>
+        <span class="hidden sm:inline">Home</span>
+      </button>
+      <button id="muteBtn" class="btn-obsidian px-2.5 py-1.5 rounded-lg text-[11px] font-semibold flex items-center gap-1.5" title="Toggle Sound">
+        <span id="muteIcon">🔊</span>
+        <span class="hidden sm:inline">SFX</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN BATTLEFIELD ==================== -->
+  <main class="relative z-10 flex-1 flex flex-col justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 md:px-6 py-1 min-h-0 overflow-hidden">
+
+    <!-- ENEMY ROW: Deck | 5 Card Slots | Graveyard -->
+    <section class="flex items-center justify-center gap-2 sm:gap-3 flex-1 min-h-0 max-h-[38vh]">
+      <!-- Enemy Deck Pile -->
+      <div class="hidden sm:flex flex-col items-center justify-center gap-1 w-14 md:w-16 shrink-0">
+        <div id="enemyDeckVisual" class="w-12 h-16 md:w-14 md:h-20 rounded-lg deck-empty dark flex flex-col items-center justify-center transition-all">
+          <svg viewBox="0 0 32 32" class="w-6 h-6 text-red-400/80" fill="currentColor">
+            <path d="M16 2 L21 12 L30 16 L21 20 L16 30 L11 20 L2 16 L11 12 Z"/>
+          </svg>
+          <span id="enemyDeckLabel" class="text-[7px] font-bold uppercase tracking-wider text-red-300/80 mt-0.5">EMPTY</span>
+        </div>
+        <span id="enemyDeckCount" class="text-[10px] font-bold text-red-300 bg-black/60 px-1.5 py-0.5 rounded border border-red-900/60">[0/10]</span>
+      </div>
+
+      <!-- 5 Enemy Slots -->
+      <div id="enemyField" class="grid grid-cols-5 gap-1.5 sm:gap-2.5 flex-1 max-w-4xl h-full max-h-[210px] items-stretch">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Enemy Graveyard Pile -->
+      <div class="hidden sm:flex flex-col items-center justify-center gap-1 w-14 md:w-16 shrink-0">
+        <div class="w-12 h-16 md:w-14 md:h-20 rounded-lg grave-stack flex items-center justify-center">
+          <svg viewBox="0 0 24 24" class="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M6 20V10a6 6 0 1112 0v10M4 20h16M10 11h4M12 9v5"/>
+          </svg>
+        </div>
+        <span id="enemyGraveCount" class="text-[10px] font-bold text-slate-400 bg-black/60 px-1.5 py-0.5 rounded border border-slate-700/60">GRAVE: 0</span>
+      </div>
+    </section>
+
+    <!-- ==================== CENTER ACTION STRIP ==================== -->
+    <section class="relative flex items-center justify-between gap-2 max-w-5xl w-full mx-auto px-2 sm:px-3 py-1 rounded-xl bg-black/55 border border-amber-500/35 shadow-[0_0_24px_rgba(0,0,0,0.65)] shrink-0">
+      <!-- Left: Sequence Indicator 1 -> 2 -> 3 -> 4 -> 5 -->
+      <div class="flex items-center gap-1 shrink-0" id="sequenceChips">
+        <span class="hidden md:inline text-[9px] font-bold uppercase tracking-wider text-amber-200/70 mr-1">Order</span>
+        <div data-seq="0" class="seq-chip w-5 h-5 sm:w-6 sm:h-6 rounded flex items-center justify-center text-[10px] font-extrabold bg-slate-900 border border-slate-700 text-slate-400 transition-all">1</div>
+        <span class="text-[9px] text-amber-500/60">→</span>
+        <div data-seq="1" class="seq-chip w-5 h-5 sm:w-6 sm:h-6 rounded flex items-center justify-center text-[10px] font-extrabold bg-slate-900 border border-slate-700 text-slate-400 transition-all">2</div>
+        <span class="text-[9px] text-amber-500/60">→</span>
+        <div data-seq="2" class="seq-chip w-5 h-5 sm:w-6 sm:h-6 rounded flex items-center justify-center text-[10px] font-extrabold bg-slate-900 border border-slate-700 text-slate-400 transition-all">3</div>
+        <span class="text-[9px] text-amber-500/60">→</span>
+        <div data-seq="3" class="seq-chip w-5 h-5 sm:w-6 sm:h-6 rounded flex items-center justify-center text-[10px] font-extrabold bg-slate-900 border border-slate-700 text-slate-400 transition-all">4</div>
+        <span class="text-[9px] text-amber-500/60">→</span>
+        <div data-seq="4" class="seq-chip w-5 h-5 sm:w-6 sm:h-6 rounded flex items-center justify-center text-[10px] font-extrabold bg-slate-900 border border-slate-700 text-slate-400 transition-all">5</div>
+      </div>
+
+      <!-- Center: Active Skill / Action Banner -->
+      <div class="flex-1 text-center px-2 min-w-0">
+        <div id="actionBanner" class="font-fantasy text-[10px] sm:text-xs md:text-sm font-bold tracking-wider text-amber-200 truncate">
+          ⚔ READY FOR BATTLE — PRESS PLAY TURN
+        </div>
+      </div>
+
+      <!-- Right: Compact Combat Log -->
+      <div class="hidden lg:flex flex-col w-64 h-11 overflow-y-auto log-scroll bg-black/50 rounded-lg border border-amber-500/20 px-2 py-1 text-[9px] leading-tight space-y-0.5 shrink-0" id="combatLog">
+        <div class="text-amber-200/70 italic">Battle awaits your command...</div>
+      </div>
+    </section>
+
+    <!-- PLAYER ROW: Deck | 5 Card Slots | Graveyard -->
+    <section class="flex items-center justify-center gap-2 sm:gap-3 flex-1 min-h-0 max-h-[38vh]">
+      <!-- Player Deck Pile (clickable to shuffle when 0) -->
+      <div class="flex flex-col items-center justify-center gap-1 w-14 md:w-16 shrink-0">
+        <button id="playerDeckBtn" type="button" title="Click to Shuffle Deck & Draw"
+                class="w-12 h-16 md:w-14 md:h-20 rounded-lg deck-empty flex flex-col items-center justify-center transition-all cursor-pointer hover:scale-105">
+          <svg viewBox="0 0 32 32" class="w-6 h-6 text-amber-300/80" fill="currentColor">
+            <path d="M16 3 L20 12 L29 16 L20 20 L16 29 L12 20 L3 16 L12 12 Z"/>
+          </svg>
+          <span id="playerDeckLabel" class="text-[7px] font-extrabold uppercase tracking-wider text-amber-200 mt-0.5">SHUFFLE</span>
+        </button>
+        <span id="playerDeckCount" class="text-[10px] font-bold text-amber-200 bg-black/60 px-1.5 py-0.5 rounded border border-amber-500/60">[0/10]</span>
+      </div>
+
+      <!-- 5 Player Slots -->
+      <div id="playerField" class="grid grid-cols-5 gap-1.5 sm:gap-2.5 flex-1 max-w-4xl h-full max-h-[210px] items-stretch">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Player Graveyard Pile -->
+      <div class="hidden sm:flex flex-col items-center justify-center gap-1 w-14 md:w-16 shrink-0">
+        <div class="w-12 h-16 md:w-14 md:h-20 rounded-lg grave-stack flex items-center justify-center">
+          <svg viewBox="0 0 24 24" class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M6 20V10a6 6 0 1112 0v10M4 20h16M10 11h4M12 9v5"/>
+          </svg>
+        </div>
+        <span id="playerGraveCount" class="text-[10px] font-bold text-slate-300 bg-black/60 px-1.5 py-0.5 rounded border border-slate-700/60">GRAVE: 0</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== BOTTOM BAR: PLAYER HEADER, HAND & CONTROLS ==================== -->
+  <footer class="relative z-20 flex flex-col gap-1.5 px-3 sm:px-5 py-2 border-t border-amber-500/40 bg-gradient-to-t from-black/95 via-[#1f1912]/92 to-transparent shrink-0">
+    <!-- Hand Tray (Always Visible) -->
+    <div class="flex items-center justify-between gap-2 max-w-6xl w-full mx-auto">
+      <div class="flex items-center gap-2 min-w-0 flex-1">
+        <div class="hidden sm:flex flex-col shrink-0">
+          <span class="font-fantasy text-[10px] font-bold tracking-wider text-amber-200 uppercase">Your Hand</span>
+          <span id="handCountText" class="text-[9px] text-amber-300/75 font-semibold">4 Cards</span>
+        </div>
+        <div id="handTray" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto py-1 px-1 min-h-[68px] flex-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Prominent Shuffle Deck button (visible when reserve can be shuffled into empty deck) -->
+      <button id="shuffleBtn" type="button" class="btn-obsidian px-2.5 sm:px-3 py-2 rounded-lg text-[10px] sm:text-xs font-bold uppercase tracking-wide shrink-0 border-amber-400/70 text-amber-200">
+        🔀 Shuffle Deck
+      </button>
+    </div>
+
+    <!-- Bottom Row: Hero Profile + Primary Controls -->
+    <div class="flex flex-wrap items-center justify-between gap-2 max-w-6xl w-full mx-auto">
+      <!-- Player Hero Profile -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="relative shrink-0">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full border-2 border-amber-300 bg-[#2b2214] overflow-hidden shadow-[0_0_14px_rgba(247,217,126,0.5)] flex items-center justify-center">
+            <!-- Archon Lyra SVG Portrait -->
+            <svg viewBox="0 0 64 64" class="w-full h-full">
+              <defs>
+                <radialGradient id="lyraBg" cx="50%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#f7d97e"/>
+                  <stop offset="100%" stop-color="#4e3816"/>
+                </radialGradient>
+              </defs>
+              <rect width="64" height="64" fill="url(#lyraBg)"/>
+              <!-- Halo -->
+              <circle cx="32" cy="24" r="18" fill="none" stroke="#fff7d6" stroke-width="1.5" opacity="0.7"/>
+              <!-- Shoulders/Armor -->
+              <path d="M10 62 L18 42 L32 48 L46 42 L54 62 Z" fill="#f4efe6" stroke="#d4a64a" stroke-width="1.5"/>
+              <!-- Flowing Blonde Hair -->
+              <path d="M18 26 C18 14, 46 14, 46 26 L48 48 L16 48 Z" fill="#f0d181"/>
+              <!-- Face -->
+              <path d="M22 24 C22 18, 42 18, 42 24 L40 37 C40 43, 32 46, 32 46 C32 46, 24 43, 24 37 Z" fill="#fbe8d6"/>
+              <!-- Crown/Circlet -->
+              <path d="M21 22 L32 16 L43 22 L39 24 L32 20 L25 24 Z" fill="#f7d97e" stroke="#996d1e" stroke-width="0.9"/>
+              <!-- Eyes -->
+              <ellipse cx="27.5" cy="30" rx="2.1" ry="1.4" fill="#3b82f6"/>
+              <ellipse cx="36.5" cy="30" rx="2.1" ry="1.4" fill="#3b82f6"/>
+              <circle cx="27.5" cy="30" r="0.8" fill="#ffffff"/>
+              <circle cx="36.5" cy="30" r="0.8" fill="#ffffff"/>
+              <path d="M29 39 Q32 41 35 39" stroke="#a66a50" stroke-width="1.2" fill="none"/>
+            </svg>
+          </div>
+          <span class="absolute -bottom-1 -right-1 px-1.5 py-0.5 text-[9px] font-extrabold rounded-full bg-amber-950 border border-amber-300 text-amber-100 leading-none">65</span>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h2 class="font-fantasy text-xs sm:text-sm font-bold tracking-wide text-amber-100 truncate">Archon Lyra <span class="text-amber-300 text-[11px]">(Light)</span></h2>
+            <span class="hidden md:inline-block text-[9px] font-bold tracking-widest uppercase px-1.5 py-0.5 rounded bg-amber-950/80 border border-amber-600/70 text-amber-200">Celestial Seraphim</span>
+          </div>
+          <!-- Player HP Bar -->
+          <div class="mt-1 w-36 sm:w-52 h-3 rounded-full bg-black/70 border border-amber-500/80 overflow-hidden relative shadow-inner">
+            <div id="playerHpBar" class="h-full bg-gradient-to-r from-emerald-600 via-amber-400 to-yellow-200 transition-all duration-300" style="width: 100%;"></div>
+            <span id="playerHpText" class="absolute inset-0 flex items-center justify-center text-[9px] font-extrabold text-white drop-shadow">20,000 / 20,000</span>
+          </div>
+          <!-- Player Mana Bar -->
+          <div class="mt-1 flex items-center gap-1.5">
+            <span class="text-[9px] font-extrabold text-sky-300 uppercase tracking-wider">Mana</span>
+            <span id="playerManaText" class="text-[9px] font-extrabold text-sky-100 bg-sky-950/90 border border-sky-400/70 px-1.5 rounded shadow-[0_0_8px_rgba(56,189,248,0.4)]">3 / 3</span>
+            <div id="playerManaOrbs" class="hidden sm:flex items-center gap-0.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="playTurnBtn" class="btn-gold px-3.5 sm:px-5 py-2 rounded-lg font-fantasy text-[11px] sm:text-xs font-bold tracking-wider uppercase">
+          End Deploy / Attack
+        </button>
+        <button id="autoBtn" class="btn-obsidian px-2.5 sm:px-3 py-2 rounded-lg text-[10px] sm:text-xs font-bold uppercase tracking-wide">
+          Auto
+        </button>
+        <button id="speedBtn" class="btn-obsidian px-2.5 py-2 rounded-lg text-[10px] sm:text-xs font-bold uppercase tracking-wide">
+          1x
+        </button>
+        <button id="restartBtn" class="btn-obsidian px-2.5 py-2 rounded-lg text-[10px] sm:text-xs font-bold uppercase tracking-wide">
+          Reset
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== CARD INSPECTOR MODAL ==================== -->
+  <div id="inspectorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4" onclick="closeInspector()">
+    <div class="relative w-full max-w-xs rounded-2xl p-4 border-2 shadow-2xl" id="inspectorCard" onclick="event.stopPropagation()">
+      <button onclick="closeInspector()" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/40 text-white hover:bg-black/70 flex items-center justify-center text-sm font-bold">✕</button>
+      <div id="inspectorContent"></div>
+    </div>
+  </div>
+
+  <!-- ==================== VICTORY / DEFEAT MODAL ==================== -->
+  <div id="endModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl border-2 border-amber-400/70 bg-gradient-to-b from-[#231b26] to-[#120e15] p-6 text-center shadow-[0_0_50px_rgba(0,0,0,0.9)]">
+      <div id="endBadge" class="inline-block px-3 py-1 rounded-full text-[10px] font-extrabold tracking-widest uppercase mb-2"></div>
+      <h1 id="endTitle" class="font-fantasy text-3xl font-extrabold tracking-wider mb-1"></h1>
+      <p id="endSubtitle" class="text-xs text-slate-300 mb-5"></p>
+      <div class="grid grid-cols-3 gap-2 mb-6">
+        <div class="rounded-lg bg-black/40 border border-amber-500/20 p-2.5">
+          <div class="text-[9px] uppercase tracking-wider text-slate-400">Turns</div>
+          <div id="statTurns" class="text-lg font-extrabold text-amber-300">0</div>
+        </div>
+        <div class="rounded-lg bg-black/40 border border-amber-500/20 p-2.5">
+          <div class="text-[9px] uppercase tracking-wider text-slate-400">Damage Dealt</div>
+          <div id="statDamage" class="text-lg font-extrabold text-rose-400">0</div>
+        </div>
+        <div class="rounded-lg bg-black/40 border border-amber-500/20 p-2.5">
+          <div class="text-[9px] uppercase tracking-wider text-slate-400">Cards Slain</div>
+          <div id="statSlain" class="text-lg font-extrabold text-emerald-400">0</div>
+        </div>
+      </div>
+      <button onclick="resetGame()" class="btn-gold w-full py-2.5 rounded-xl font-fantasy text-sm font-bold tracking-wider uppercase">
+        Play Again
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== GAME SCRIPT ==================== -->
+  <script>
+    /**********************************************************************
+     * 1. WEB AUDIO SYNTHESIS (Zero external audio URLs)
+     **********************************************************************/
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      ensure() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+      playHit(isLight = true) {
+        if (this.muted) return;
+        this.ensure();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = isLight ? 'triangle' : 'sawtooth';
+        osc.frequency.setValueAtTime(isLight ? 380 : 190, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.16);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.19);
+      }
+      playHeal() {
+        if (this.muted) return;
+        this.ensure();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.05);
+          gain.gain.setValueAtTime(0.08, now + i * 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.28);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.05);
+          osc.stop(now + i * 0.05 + 0.3);
+        });
+      }
+      playShuffle() {
+        if (this.muted) return;
+        this.ensure();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [0, 0.07, 0.14, 0.21].forEach((offset, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(280 + idx * 90, now + offset);
+          osc.frequency.exponentialRampToValueAtTime(520 + idx * 100, now + offset + 0.05);
+          gain.gain.setValueAtTime(0.09, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.08);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.09);
+        });
+      }
+      playDeploy() {
+        if (this.muted) return;
+        this.ensure();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(440, now + 0.08);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+      playShatter() {
+        if (this.muted) return;
+        this.ensure();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const bufferSize = this.ctx.sampleRate * 0.22;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1200;
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+      playFanfare(victory = true) {
+        if (this.muted) return;
+        this.ensure();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const notes = victory ? [392, 523.25, 659.25, 783.99] : [261.6, 233.08, 196, 155.56];
+        notes.forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = victory ? 'triangle' : 'sawtooth';
+          osc.frequency.setValueAtTime(f, now + idx * 0.14);
+          gain.gain.setValueAtTime(0.12, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.45);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.46);
+        });
+      }
+    }
+    const sfx = new SoundEngine();
+
+    /**********************************************************************
+     * 2. PARTICLE FX CANVAS
+     **********************************************************************/
+    const fxCanvas = document.getElementById('fxCanvas');
+    const fxCtx = fxCanvas.getContext('2d');
+    let particles = [];
+
+    function resizeFxCanvas() {
+      fxCanvas.width = window.innerWidth;
+      fxCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeFxCanvas);
+    resizeFxCanvas();
+
+    function spawnBurst(x, y, color = '#ffd966', count = 18) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.6 + Math.random() * 4.2;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.8,
+          life: 1,
+          decay: 0.025 + Math.random() * 0.03,
+          size: 2 + Math.random() * 3.5,
+          color
+        });
+      }
+    }
+
+    function fxLoop() {
+      fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.08;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        fxCtx.globalAlpha = Math.max(0, p.life);
+        fxCtx.fillStyle = p.color;
+        fxCtx.beginPath();
+        fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        fxCtx.fill();
+      }
+      fxCtx.globalAlpha = 1;
+      requestAnimationFrame(fxLoop);
+    }
+
+    /**********************************************************************
+     * 3. CUSTOM SVG CREATURE ART LIBRARY (Detailed Self-Contained Art)
+     **********************************************************************/
+    function getArtSVG(artKey) {
+      const arts = {
+        sunDrake: `
+          <svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="sdSky" cx="50%" cy="28%" r="72%">
+                <stop offset="0%" stop-color="#fffbeb"/><stop offset="38%" stop-color="#facc15"/><stop offset="75%" stop-color="#b45309"/><stop offset="100%" stop-color="#451a03"/>
+              </radialGradient>
+              <linearGradient id="sdGold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fef9c3"/><stop offset="45%" stop-color="#eab308"/><stop offset="100%" stop-color="#78350f"/>
+              </linearGradient>
+              <linearGradient id="sdWing" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fff7ed"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/>
+              </linearGradient>
+            </defs>
+            <rect width="120" height="90" fill="url(#sdSky)"/>
+            <circle cx="60" cy="28" r="22" fill="#fef08a" opacity="0.5"/>
+            <path d="M60 4 L63 24 L82 14 L67 28 L88 32 L66 35 L74 52 L60 39 L46 52 L54 35 L32 32 L53 28 L38 14 L57 24 Z" fill="#fef9c3" opacity="0.32"/>
+            <!-- Left & Right Dragon Wings -->
+            <path d="M54 44 L22 16 L12 36 L24 40 L18 56 L36 52 L48 60 Z" fill="url(#sdWing)" stroke="#78350f" stroke-width="1.2"/>
+            <path d="M22 16 L38 50 M12 36 L44 52 M18 56 L48 56" stroke="#92400e" stroke-width="0.9" opacity="0.7"/>
+            <path d="M66 44 L98 16 L108 36 L96 40 L102 56 L84 52 L72 60 Z" fill="url(#sdWing)" stroke="#78350f" stroke-width="1.2"/>
+            <path d="M98 16 L82 50 M108 36 L76 52 M102 56 L72 56" stroke="#92400e" stroke-width="0.9" opacity="0.7"/>
+            <!-- Tail & Body -->
+            <path d="M52 64 C40 72, 30 78, 22 72 C28 84, 46 86, 58 76 Z" fill="#b45309" stroke="#78350f" stroke-width="1"/>
+            <path d="M48 44 Q60 36 72 44 L76 74 Q60 82 44 74 Z" fill="url(#sdGold)" stroke="#78350f" stroke-width="1.3"/>
+            <path d="M53 50 Q60 46 67 50 L65 70 Q60 74 55 70 Z" fill="#fef3c7" opacity="0.85"/>
+            <path d="M55 56 L65 56 M55 61 L65 61 M56 66 L64 66" stroke="#d97706" stroke-width="0.9"/>
+            <!-- Neck & Fierce Head -->
+            <path d="M54 44 C52 34, 52 24, 56 18 L64 18 C68 24, 68 34, 66 44 Z" fill="url(#sdGold)" stroke="#78350f" stroke-width="1.1"/>
+            <path d="M53 20 L44 8 L56 15 M67 20 L76 8 L64 15" fill="#78350f" stroke="#fef08a" stroke-width="0.7"/>
+            <path d="M52 22 L60 15 L68 22 L66 31 L60 35 L54 31 Z" fill="url(#sdGold)" stroke="#78350f" stroke-width="1.1"/>
+            <polygon points="55,24 58,25 56,27" fill="#ffffff"/><polygon points="65,24 62,25 64,27" fill="#ffffff"/>
+            <circle cx="56.5" cy="25.5" r="0.9" fill="#ea580c"/><circle cx="63.5" cy="25.5" r="0.9" fill="#ea580c"/>
+            <circle cx="28" cy="22" r="1.4" fill="#fffbeb"/><circle cx="94" cy="26" r="1.2" fill="#fef08a"/><circle cx="60" cy="78" r="1.5" fill="#fef08a"/>
+          </svg>`,
+        archangel: `
+          <svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="aaSky" cx="50%" cy="25%" r="75%">
+                <stop offset="0%" stop-color="#ffffff"/><stop offset="40%" stop-color="#fde68a"/><stop offset="80%" stop-color="#92400e"/><stop offset="100%" stop-color="#3b2108"/>
+              </radialGradient>
+              <linearGradient id="aaArmor" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#e2e8f0"/><stop offset="100%" stop-color="#94a3b8"/>
+              </linearGradient>
+              <linearGradient id="aaGold" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#b45309"/>
+              </linearGradient>
+            </defs>
+            <rect width="120" height="90" fill="url(#aaSky)"/>
+            <!-- Radiant Halo -->
+            <circle cx="60" cy="22" r="16" fill="none" stroke="#fffbeb" stroke-width="2"/>
+            <circle cx="60" cy="22" r="12" fill="none" stroke="#f59e0b" stroke-width="0.8" stroke-dasharray="2 2"/>
+            <!-- Layered Feathered Wings -->
+            <path d="M52 36 Q28 10 8 28 Q22 36 14 48 Q30 48 24 62 Q40 58 48 56 Z" fill="#fffdf7" stroke="#c8912d" stroke-width="1.1"/>
+            <path d="M46 42 Q26 26 16 36 M48 48 Q28 40 22 50 M48 53 Q34 50 28 58" stroke="#d4a64a" stroke-width="0.9" fill="none"/>
+            <path d="M68 36 Q92 10 112 28 Q98 36 106 48 Q90 48 96 62 Q80 58 72 56 Z" fill="#fffdf7" stroke="#c8912d" stroke-width="1.1"/>
+            <path d="M74 42 Q94 26 104 36 M72 48 Q92 40 98 50 M72 53 Q86 50 92 58" stroke="#d4a64a" stroke-width="0.9" fill="none"/>
+            <!-- Flowing Cape -->
+            <path d="M48 38 L38 86 L82 86 L72 38 Z" fill="#991b1b" opacity="0.85"/>
+            <!-- Armored Torso & Pauldrons -->
+            <path d="M46 34 Q60 28 74 34 L70 64 L60 72 L50 64 Z" fill="url(#aaArmor)" stroke="#64748b" stroke-width="1"/>
+            <path d="M42 36 Q48 28 55 34 L50 44 Z" fill="url(#aaGold)" stroke="#78350f" stroke-width="0.9"/>
+            <path d="M78 36 Q72 28 65 34 L70 44 Z" fill="url(#aaGold)" stroke="#78350f" stroke-width="0.9"/>
+            <path d="M56 36 L64 36 L62 56 L60 60 L58 56 Z" fill="url(#aaGold)"/>
+            <!-- Head & Helm -->
+            <circle cx="60" cy="22" r="7" fill="#fde6d2" stroke="#c8912d" stroke-width="0.9"/>
+            <path d="M53 20 Q60 12 67 20 L65 17 L60 11 L55 17 Z" fill="url(#aaGold)" stroke="#78350f" stroke-width="0.8"/>
+            <circle cx="57.5" cy="22.5" r="0.9" fill="#0ea5e9"/><circle cx="62.5" cy="22.5" r="0.9" fill="#0ea5e9"/>
+            <!-- Blazing Broadsword -->
+            <path d="M84 10 L86 58 L84 64 L82 58 Z" fill="#fef9c3" stroke="#f59e0b" stroke-width="1"/>
+            <rect x="76" y="54" width="16" height="3.5" rx="1.5" fill="#b45309"/>
+            <rect x="82.5" y="57.5" width="3" height="10" rx="1" fill="#78350f"/>
+          </svg>`,
+        dawnDragon: `
+          <svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="ddSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#e0f2fe"/><stop offset="48%" stop-color="#7dd3fc"/><stop offset="80%" stop-color="#fef3c7"/><stop offset="100%" stop-color="#926b2a"/>
+              </linearGradient>
+              <linearGradient id="ddScale" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ffffff"/><stop offset="60%" stop-color="#e2e8f0"/><stop offset="100%" stop-color="#94a3b8"/>
+              </linearGradient>
+            </defs>
+            <rect width="120" height="90" fill="url(#ddSky)"/>
+            <ellipse cx="60" cy="76" rx="48" ry="12" fill="#f8fafc" opacity="0.55"/>
+            <!-- Swept Ivory Wings -->
+            <path d="M52 44 Q24 12 10 34 Q26 42 22 56 Q38 50 48 56 Z" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+            <path d="M68 44 Q96 12 110 34 Q94 42 98 56 Q82 50 72 56 Z" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+            <path d="M24 24 L46 50 M96 24 L74 50" stroke="#93c5fd" stroke-width="1.4" opacity="0.8"/>
+            <!-- Coiled Serpentine Dragon -->
+            <path d="M40 72 C32 60, 44 46, 56 42 C68 38, 78 46, 76 62 C74 74, 58 80, 40 72 Z" fill="url(#ddScale)" stroke="#475569" stroke-width="1.3"/>
+            <path d="M50 42 C48 28, 52 18, 60 14 C68 18, 72 28, 70 42 Z" fill="url(#ddScale)" stroke="#475569" stroke-width="1.2"/>
+            <!-- Golden Dawn Crest & Horns -->
+            <path d="M54 18 L44 6 L58 14 M66 18 L76 6 L62 14" fill="#facc15" stroke="#92400e" stroke-width="0.9"/>
+            <polygon points="60,8 63,18 57,18" fill="#fef08a" stroke="#b45309" stroke-width="0.7"/>
+            <circle cx="56" cy="24" r="1.5" fill="#0284c7"/><circle cx="64" cy="24" r="1.5" fill="#0284c7"/>
+            <path d="M56 32 Q60 35 64 32" stroke="#475569" stroke-width="1.1" fill="none"/>
+            <circle cx="26" cy="18" r="1.6" fill="#fff"/><circle cx="96" cy="18" r="1.4" fill="#fef9c3"/>
+          </svg>`,
+        seraph: `
+          <svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="srSky" cx="50%" cy="22%" r="75%">
+                <stop offset="0%" stop-color="#fefce8"/><stop offset="45%" stop-color="#fde047"/><stop offset="85%" stop-color="#a16207"/><stop offset="100%" stop-color="#422006"/>
+              </radialGradient>
+            </defs>
+            <rect width="120" height="90" fill="url(#srSky)"/>
+            <!-- Six Seraph Wings -->
+            <path d="M56 34 Q30 4 12 18 Q28 28 50 40 Z" fill="#fffbeb" stroke="#d97706" stroke-width="1"/>
+            <path d="M64 34 Q90 4 108 18 Q92 28 70 40 Z" fill="#fffbeb" stroke="#d97706" stroke-width="1"/>
+            <path d="M54 44 Q22 26 8 44 Q24 52 50 52 Z" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+            <path d="M66 44 Q98 26 112 44 Q96 52 70 52 Z" fill="#fef3c7" stroke="#d97706" stroke-width="1"/>
+            <path d="M54 54 Q30 56 22 76 Q42 70 54 62 Z" fill="#fde68a" stroke="#b45309" stroke-width="1"/>
+            <path d="M66 54 Q90 56 98 76 Q78 70 66 62 Z" fill="#fde68a" stroke="#b45309" stroke-width="1"/>
+            <!-- Robed Figure -->
+            <path d="M52 34 L68 34 L72 78 L48 78 Z" fill="#f8fafc" stroke="#ca8a04" stroke-width="1.2"/>
+            <path d="M56 34 L64 34 L62 76 L58 76 Z" fill="#facc15" opacity="0.8"/>
+            <circle cx="60" cy="24" r="6.5" fill="#fff7ed" stroke="#d97706" stroke-width="1"/>
+            <circle cx="60" cy="24" r="11" fill="none" stroke="#ffffff" stroke-width="1.5"/>
+            <!-- Spear of Light -->
+            <path d="M36 6 L38 18 L36 82 L34 18 Z" fill="#ffffff" stroke="#eab308" stroke-width="0.9"/>
+            <polygon points="36,2 40,14 36,18 32,14" fill="#fef08a" stroke="#b45309" stroke-width="0.8"/>
+          </svg>`,
+        prismatic: `
+          <svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="prBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#312e81"/><stop offset="35%" stop-color="#4338ca"/><stop offset="70%" stop-color="#0ea5e9"/><stop offset="100%" stop-color="#fde68a"/>
+              </linearGradient>
+              <linearGradient id="prBody" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f5d0fe"/><stop offset="50%" stop-color="#a5f3fc"/><stop offset="100%" stop-color="#fef08a"/>
+              </linearGradient>
+            </defs>
+            <rect width="120" height="90" fill="url(#prBg)"/>
+            <polygon points="60,4 68,28 96,28 72,42 82,66 60,50 38,66 48,42 24,28 52,28" fill="#ffffff" opacity="0.16"/>
+            <!-- Crystalline Wings -->
+            <polygon points="56,42 16,14 10,36 32,48 52,54" fill="#e0f2fe" fill-opacity="0.85" stroke="#6366f1" stroke-width="1.2"/>
+            <polygon points="64,42 104,14 110,36 88,48 68,54" fill="#fae8ff" fill-opacity="0.85" stroke="#8b5cf6" stroke-width="1.2"/>
+            <!-- Prismatic Wyrm Body -->
+            <polygon points="60,12 70,34 65,68 60,82 55,68 50,34" fill="url(#prBody)" stroke="#4f46e5" stroke-width="1.3"/>
+            <polygon points="60,12 65,24 60,34 55,24" fill="#ffffff"/>
+            <circle cx="57" cy="24" r="1.4" fill="#312e81"/><circle cx="63" cy="24" r="1.4" fill="#312e81"/>
+            <path d="M52 18 L44 6 L56 14 M68 18 L76 6 L64 14" stroke="#f0abfc" stroke-width="1.5" fill="none"/>
+            <circle cx="22" cy="18" r="1.5" fill="#fff"/><circle cx="98" cy="60" r="1.5" fill="#fef08a"/><circle cx="30" cy="70" r="1.2" fill="#a5f3fc"/>
+          </svg>`,
+        abyssDrake: `
+          <svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="adSky" cx="50%" cy="38%" r="68%">
+                <stop offset="0%" stop-color="#991b1b"/><stop offset="50%" stop-color="#3b0712"/><stop offset="100%" stop-color="#090306"/>
+              </radialGradient>
+              <linearGradient id="adScale" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#3f272d"/><stop offset="100%" stop-color="#12090c"/>
+              </linearGradient>
+            </defs>
+            <rect width="120" height="90" fill="url(#adSky)"/>
+            <ellipse cx="60" cy="82" rx="50" ry="12" fill="#ef4444" opacity="0.25"/>
+            <!-- Tattered Hellfire Wings -->
+            <path d="M54 44 L18 14 L8 38 L22 36 L16 56 L32 48 L48 60 Z" fill="#1f0d12" stroke="#dc2626" stroke-width="1.3"/>
+            <path d="M66 44 L102 14 L112 38 L98 36 L104 56 L88 48 L72 60 Z" fill="#1f0d12" stroke="#dc2626" stroke-width="1.3"/>
+            <path d="M18 14 L38 48 M102 14 L82 48" stroke="#f97316" stroke-width="1" opacity="0.7"/>
+            <!-- Armored Dragon Torso -->
+            <path d="M46 44 L60 36 L74 44 L76 74 L60 82 L44 74 Z" fill="url(#adScale)" stroke="#991b1b" stroke-width="1.3"/>
+            <path d="M54 48 L66 48 L64 68 L60 72 L56 68 Z" fill="#7f1d1d"/>
+            <path d="M55 54 L65 54 M56 60 L64 60" stroke="#f97316" stroke-width="1.1"/>
+            <!-- Horned Skull Head -->
+            <path d="M50 22 L40 6 L54 16 M70 22 L80 6 L66 16" fill="#0c0608" stroke="#ef4444" stroke-width="1.1"/>
+            <path d="M52 20 L60 14 L68 20 L66 32 L60 38 L54 32 Z" fill="url(#adScale)" stroke="#dc2626" stroke-width="1.2"/>
+            <polygon points="54,25 58,26 55,28" fill="#ffedd5"/><polygon points="66,25 62,26 65,28" fill="#ffedd5"/>
+            <circle cx="56" cy="26.5" r="0.9" fill="#ef4444"/><circle cx="64" cy="26.5" r="0.9" fill="#ef4444"/>
+            <path d="M56 34 Q60 39 64 34" stroke="#f97316" stroke-width="1.4" fill="none"/>
+          </svg>`,
+        demonLord: `
+          <svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="dlBg" cx="50%" cy="32%" r="70%">
+                <stop offset="0%" stop-color="#dc2626"/><stop offset="55%" stop-color="#450a0a"/><stop offset="100%" stop-color="#090305"/>
+              </radialGradient>
+            </defs>
+            <rect width="120" height="90" fill="url(#dlBg)"/>
+            <!-- Curved Crown Horns -->
+            <path d="M46 26 C30 12, 32 4, 44 10 L50 22 Z" fill="#181214" stroke="#f97316" stroke-width="1.2"/>
+            <path d="M74 26 C90 12, 88 4, 76 10 L70 22 Z" fill="#181214" stroke="#f97316" stroke-width="1.2"/>
+            <!-- Heavy Abyssal Armor -->
+            <path d="M36 40 L48 30 L72 30 L84 40 L80 80 L40 80 Z" fill="#231217" stroke="#ea580c" stroke-width="1.3"/>
+            <path d="M34 40 L48 32 L44 50 Z M86 40 L72 32 L76 50 Z" fill="#7f1d1d" stroke="#fb923c" stroke-width="1"/>
+            <polygon points="60,40 66,50 60,60 54,50" fill="#fb923c" stroke="#fef08a" stroke-width="0.9"/>
+            <!-- Head & Glowing Eyes -->
+            <path d="M51 24 C51 16, 69 16, 69 24 L67 35 C67 40, 60 43, 60 43 C60 43, 53 40, 53 35 Z" fill="#451a1f" stroke="#b91c1c" stroke-width="1"/>
+            <ellipse cx="56" cy="27" rx="2.5" ry="1.3" fill="#fef08a"/><ellipse cx="64" cy="27" rx="2.5" ry="1.3" fill="#fef08a"/>
+            <!-- Hellfire Greatsword -->
+            <path d="M22 10 L27 22 L25 78 L21 78 L19 22 Z" fill="#fb923c" stroke="#fef08a" stroke-width="1"/>
+            <rect x="14" y="56" width="18" height="4" rx="1" fill="#181214" stroke="#f97316" stroke-width="0.8"/>
+          </svg>`,
+        shadowWyrm: `
+          <svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="swBg" cx="50%" cy="38%" r="68%">
+                <stop offset="0%" stop-color="#7e22ce"/><stop offset="58%" stop-color="#2e1065"/><stop offset="100%" stop-color="#09050f"/>
+              </radialGradient>
+            </defs>
+            <rect width="120" height="90" fill="url(#swBg)"/>
+            <circle cx="60" cy="40" r="24" fill="none" stroke="#c084fc" stroke-width="0.9" stroke-dasharray="3 3" opacity="0.5"/>
+            <!-- Ethereal Violet Wings -->
+            <path d="M52 44 Q20 12 10 42 Q26 48 20 62 Q40 54 50 60 Z" fill="#1e102e" stroke="#a855f7" stroke-width="1.3"/>
+            <path d="M68 44 Q100 12 110 42 Q94 48 100 62 Q80 54 70 60 Z" fill="#1e102e" stroke="#a855f7" stroke-width="1.3"/>
+            <!-- Coiled Shadow Body -->
+            <path d="M46 72 C36 58, 48 36, 60 32 C72 36, 84 58, 74 72 C66 80, 54 80, 46 72 Z" fill="#140c21" stroke="#c084fc" stroke-width="1.3"/>
+            <path d="M52 36 L60 12 L68 36 L60 44 Z" fill="#2e1065" stroke="#e879f9" stroke-width="1.1"/>
+            <path d="M53 20 L42 10 L54 17 M67 20 L78 10 L66 17" stroke="#c084fc" stroke-width="1.3" fill="none"/>
+            <circle cx="56.5" cy="28" r="1.8" fill="#f0abfc"/><circle cx="63.5" cy="28" r="1.8" fill="#f0abfc"/>
+          </svg>`,
+        fallenAngel: `
+          <svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="faBg" cx="50%" cy="28%" r="72%">
+                <stop offset="0%" stop-color="#581c87"/><stop offset="55%" stop-color="#181224"/><stop offset="100%" stop-color="#07050c"/>
+              </radialGradient>
+            </defs>
+            <rect width="120" height="90" fill="url(#faBg)"/>
+            <!-- Broken Dark Halo -->
+            <path d="M46 22 A14 14 0 0 1 70 12" fill="none" stroke="#c084fc" stroke-width="1.6"/>
+            <path d="M74 20 A14 14 0 0 1 56 32" fill="none" stroke="#9333ea" stroke-width="1.2" stroke-dasharray="2 2"/>
+            <!-- Raven Feathered Wings -->
+            <path d="M52 36 Q26 10 8 30 Q22 38 14 52 Q30 50 24 66 Q40 60 48 56 Z" fill="#0f0c18" stroke="#a855f7" stroke-width="1.1"/>
+            <path d="M68 36 Q94 10 112 30 Q98 38 106 52 Q90 50 96 66 Q80 60 72 56 Z" fill="#0f0c18" stroke="#a855f7" stroke-width="1.1"/>
+            <!-- Dark Armored Figure -->
+            <path d="M48 34 L72 34 L70 76 L50 76 Z" fill="#1e1b2e" stroke="#9333ea" stroke-width="1.1"/>
+            <path d="M58 34 L62 34 L61 72 L59 72 Z" fill="#c084fc" opacity="0.7"/>
+            <circle cx="60" cy="22" r="6.5" fill="#cbd5e1" stroke="#6b21a8" stroke-width="0.9"/>
+            <path d="M53 20 Q60 12 67 20 L67 26 L64 20 L60 17 L56 20 L53 26 Z" fill="#090710"/>
+            <circle cx="57.5" cy="22.5" r="1.1" fill="#e879f9"/><circle cx="62.5" cy="22.5" r="1.1" fill="#e879f9"/>
+          </svg>`,
+        behemoth: `
+          <svg viewBox="0 0 120 90" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="bhBg" cx="50%" cy="46%" r="64%">
+                <stop offset="0%" stop-color="#f97316"/><stop offset="50%" stop-color="#7c2d12"/><stop offset="100%" stop-color="#0c0706"/>
+              </radialGradient>
+            </defs>
+            <rect width="120" height="90" fill="url(#bhBg)"/>
+            <!-- Massive Molten Silhouette -->
+            <path d="M18 82 L26 36 L44 22 L60 16 L76 22 L94 36 L102 82 Z" fill="#1c0f0c" stroke="#f97316" stroke-width="1.8"/>
+            <!-- Thick Horns -->
+            <path d="M36 28 L20 10 L42 20 M84 28 L100 10 L78 20" fill="#0c0706" stroke="#fb923c" stroke-width="1.4"/>
+            <!-- Glowing Lava Cracks -->
+            <path d="M60 46 L52 60 L60 74 L68 60 Z" fill="#f97316" opacity="0.85"/>
+            <path d="M32 52 L48 56 M88 52 L72 56 M46 70 L56 64 M74 70 L64 64" stroke="#fef08a" stroke-width="1.4" stroke-linecap="round"/>
+            <ellipse cx="51" cy="36" rx="3.2" ry="2" fill="#fef08a"/><ellipse cx="69" cy="36" rx="3.2" ry="2" fill="#fef08a"/>
+            <path d="M46 46 L74 46" stroke="#fb923c" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>`
+      };
+      return arts[artKey] || arts.sunDrake;
+    }
+
+    /**********************************************************************
+     * 4. CARD DATA & DECK DEFINITIONS
+     **********************************************************************/
+    const LIGHT_DECK_TEMPLATE = [
+      { name: "Seraphic Sun-Drake", faction: "light", stars: 6, cost: 6, atk: 1550, hp: 3800, art: "sunDrake", skill: "Radiant Burn", skillType: "burn", skillDesc: "Deals +350 bonus radiant damage on hit." },
+      { name: "Archangel Michael", faction: "light", stars: 5, cost: 5, atk: 1900, hp: 4200, art: "archangel", skill: "Heaven's Verdict", skillType: "pierce", skillDesc: "Deals 450 piercing damage to Enemy Hero." },
+      { name: "Dawn-Bringer Dragon", faction: "light", stars: 5, cost: 4, atk: 1450, hp: 3500, art: "dawnDragon", skill: "Divine Heal", skillType: "heal", skillDesc: "Restores 500 HP to lowest ally." },
+      { name: "Valiant Seraph", faction: "light", stars: 5, cost: 5, atk: 1750, hp: 3700, art: "seraph", skill: "Holy Shield", skillType: "shield", skillDesc: "Heals self for 350 HP after attacking." },
+      { name: "Prismatic Wyrm", faction: "light", stars: 5, cost: 4, atk: 1300, hp: 3300, art: "prismatic", skill: "Starlight Cleave", skillType: "cleave", skillDesc: "Splashes 350 damage to adjacent foes." },
+      { name: "Celestial Griffin", faction: "light", stars: 4, cost: 3, atk: 1400, hp: 3100, art: "dawnDragon", skill: "Wind Strike", skillType: "burn", skillDesc: "Deals +300 bonus damage on hit." },
+      { name: "Radiant Cleric", faction: "light", stars: 4, cost: 2, atk: 1200, hp: 3400, art: "seraph", skill: "Graceful Mend", skillType: "heal", skillDesc: "Restores 600 HP to Archon Lyra." },
+      { name: "Solar Phoenix", faction: "light", stars: 5, cost: 4, atk: 1650, hp: 3200, art: "sunDrake", skill: "Solar Flare", skillType: "cleave", skillDesc: "Splashes 400 damage to adjacent foes." },
+      { name: "Aegis Paladin", faction: "light", stars: 4, cost: 3, atk: 1350, hp: 4000, art: "archangel", skill: "Sanctuary", skillType: "shield", skillDesc: "Restores 400 HP to self." },
+      { name: "Judgment Spear", faction: "light", stars: 5, cost: 5, atk: 1850, hp: 3300, art: "prismatic", skill: "Smite", skillType: "pierce", skillDesc: "Deals 500 piercing damage to Enemy Hero." }
+    ];
+
+    const DARK_DECK_TEMPLATE = [
+      { name: "Abyssal Drake", faction: "dark", stars: 5, cost: 5, atk: 1650, hp: 3400, art: "abyssDrake", skill: "Hellfire Breath", skillType: "burn", skillDesc: "Deals +350 bonus fire damage on hit." },
+      { name: "Demon Lord Malakor", faction: "dark", stars: 6, cost: 6, atk: 1800, hp: 4100, art: "demonLord", skill: "Soul Drain", skillType: "lifesteal", skillDesc: "Heals self for 400 HP on attack." },
+      { name: "Shadow Wyrm", faction: "dark", stars: 4, cost: 3, atk: 1400, hp: 3250, art: "shadowWyrm", skill: "Void Cleave", skillType: "cleave", skillDesc: "Splashes 300 damage to adjacent foes." },
+      { name: "Fallen Archangel", faction: "dark", stars: 5, cost: 5, atk: 1950, hp: 3900, art: "fallenAngel", skill: "Dark Pierce", skillType: "pierce", skillDesc: "Deals 450 piercing damage to Archon Lyra." },
+      { name: "Infernal Behemoth", faction: "dark", stars: 5, cost: 5, atk: 1500, hp: 4500, art: "behemoth", skill: "Molten Armor", skillType: "shield", skillDesc: "Restores 350 HP to self." },
+      { name: "Dread Knight", faction: "dark", stars: 4, cost: 3, atk: 1550, hp: 3300, art: "demonLord", skill: "Cursed Blade", skillType: "burn", skillDesc: "Deals +300 bonus shadow damage." },
+      { name: "Void Lich", faction: "dark", stars: 5, cost: 4, atk: 1350, hp: 3000, art: "fallenAngel", skill: "Dark Mend", skillType: "heal", skillDesc: "Restores 500 HP to lowest ally." },
+      { name: "Obsidian Gargoyle", faction: "dark", stars: 4, cost: 2, atk: 1250, hp: 3800, art: "behemoth", skill: "Stone Skin", skillType: "shield", skillDesc: "Restores 400 HP to self." },
+      { name: "Blood Reaver", faction: "dark", stars: 5, cost: 4, atk: 1700, hp: 3100, art: "abyssDrake", skill: "Bloodlust", skillType: "lifesteal", skillDesc: "Drains 450 HP on attack." },
+      { name: "Nether Wyvern", faction: "dark", stars: 4, cost: 3, atk: 1450, hp: 3200, art: "shadowWyrm", skill: "Blight Splash", skillType: "cleave", skillDesc: "Splashes 300 damage to adjacent foes." }
+    ];
+
+    /**********************************************************************
+     * 5. GAME STATE & ENGINE
+     **********************************************************************/
+    const MAX_HERO_HP = 20000;
+    const START_MANA = 3;
+    const MAX_MANA_CAP = 10;
+    let uidCounter = 1;
+
+    let state = {
+      turn: 1,
+      phase: 'deploy', // 'deploy' | 'attack'
+      selectedHandId: null,
+      isBusy: false,
+      autoBattle: false,
+      speed: 1,
+      gameOver: false,
+      stats: { damageDealt: 0, cardsSlain: 0 },
+      player: { hp: MAX_HERO_HP, maxHp: MAX_HERO_HP, mana: START_MANA, maxMana: START_MANA, deck: [], reserve: [], field: [null, null, null, null, null], hand: [], grave: [] },
+      enemy:  { hp: MAX_HERO_HP, maxHp: MAX_HERO_HP, mana: START_MANA, maxMana: START_MANA, deck: [], reserve: [], field: [null, null, null, null, null], hand: [], grave: [] }
+    };
+
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function cloneCard(template) {
+      return {
+        ...template,
+        id: `c_${uidCounter++}`,
+        maxHp: template.hp,
+        hp: template.hp
+      };
+    }
+
+    function formatNum(n) {
+      return Math.max(0, Math.round(n)).toLocaleString();
+    }
+
+    function wait(ms) {
+      return new Promise(res => setTimeout(res, ms / state.speed));
+    }
+
+    function addLog(msg, colorClass = "text-slate-200") {
+      const logEl = document.getElementById('combatLog');
+      if (!logEl) return;
+      const div = document.createElement('div');
+      div.className = colorClass;
+      div.textContent = msg;
+      logEl.prepend(div);
+      while (logEl.children.length > 18) {
+        logEl.removeChild(logEl.lastChild);
+      }
+    }
+
+    function setBanner(text, isEnemy = false) {
+      const el = document.getElementById('actionBanner');
+      el.textContent = text;
+      el.className = `font-fantasy text-[10px] sm:text-xs md:text-sm font-bold tracking-wider truncate ${isEnemy ? 'text-red-300' : 'text-amber-200'}`;
+    }
+
+    function setTurnPill(text, color = 'amber') {
+      const textEl = document.getElementById('turnIndicatorText');
+      const dotEl = document.getElementById('turnIndicatorDot');
+      textEl.textContent = text;
+      dotEl.className = `w-2 h-2 rounded-full animate-pulse ${color === 'red' ? 'bg-red-500' : 'bg-amber-300'}`;
+    }
+
+    function highlightSeq(index) {
+      document.querySelectorAll('.seq-chip').forEach((chip, i) => {
+        if (i === index) {
+          chip.className = "seq-chip w-5 h-5 sm:w-6 sm:h-6 rounded flex items-center justify-center text-[10px] font-extrabold bg-amber-400 border border-yellow-100 text-amber-950 scale-110 shadow-[0_0_10px_rgba(251,191,36,0.9)] transition-all";
+        } else {
+          chip.className = "seq-chip w-5 h-5 sm:w-6 sm:h-6 rounded flex items-center justify-center text-[10px] font-extrabold bg-slate-900 border border-slate-700 text-slate-400 transition-all";
+        }
+      });
+    }
+
+    /**********************************************************************
+     * 6. RENDERING
+     **********************************************************************/
+    function renderHeroBars() {
+      const pPct = Math.max(0, (state.player.hp / state.player.maxHp) * 100);
+      const ePct = Math.max(0, (state.enemy.hp / state.enemy.maxHp) * 100);
+      document.getElementById('playerHpBar').style.width = `${pPct}%`;
+      document.getElementById('playerHpText').textContent = `${formatNum(state.player.hp)} / ${formatNum(state.player.maxHp)}`;
+      document.getElementById('enemyHpBar').style.width = `${ePct}%`;
+      document.getElementById('enemyHpText').textContent = `${formatNum(state.enemy.hp)} / ${formatNum(state.enemy.maxHp)}`;
+
+      // Render Mana counters & orbs
+      document.getElementById('playerManaText').textContent = `${state.player.mana} / ${state.player.maxMana}`;
+      document.getElementById('enemyManaText').textContent = `${state.enemy.mana} / ${state.enemy.maxMana}`;
+
+      const renderOrbs = (elId, cur, max, activeCls) => {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        let html = '';
+        for (let i = 0; i < MAX_MANA_CAP; i++) {
+          if (i < cur) {
+            html += `<span class="w-2 h-2 rounded-full ${activeCls}"></span>`;
+          } else if (i < max) {
+            html += `<span class="w-2 h-2 rounded-full bg-slate-800 border border-slate-500/70"></span>`;
+          } else {
+            html += `<span class="w-1.5 h-1.5 rounded-full bg-black/50 border border-slate-700/40"></span>`;
+          }
+        }
+        el.innerHTML = html;
+      };
+      renderOrbs('playerManaOrbs', state.player.mana, state.player.maxMana, 'bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.9)]');
+      renderOrbs('enemyManaOrbs', state.enemy.mana, state.enemy.maxMana, 'bg-purple-400 shadow-[0_0_6px_rgba(192,132,252,0.9)]');
+    }
+
+    function renderPiles() {
+      const pDeckLen = state.player.deck.length;
+      const eDeckLen = state.enemy.deck.length;
+      document.getElementById('playerDeckCount').textContent = `[${pDeckLen}/10]`;
+      document.getElementById('enemyDeckCount').textContent = `[${eDeckLen}/10]`;
+      document.getElementById('playerGraveCount').textContent = `GRAVE: ${state.player.grave.length}`;
+      document.getElementById('enemyGraveCount').textContent = `GRAVE: ${state.enemy.grave.length}`;
+
+      // Player deck pile visual
+      const pDeckBtn = document.getElementById('playerDeckBtn');
+      const pDeckLbl = document.getElementById('playerDeckLabel');
+      const shuffleBtn = document.getElementById('shuffleBtn');
+      if (pDeckLen === 0) {
+        pDeckBtn.classList.remove('deck-stack-light');
+        pDeckBtn.classList.add('deck-empty');
+        pDeckLbl.textContent = state.player.reserve.length > 0 ? 'SHUFFLE' : 'EMPTY';
+      } else {
+        pDeckBtn.classList.remove('deck-empty');
+        pDeckBtn.classList.add('deck-stack-light');
+        pDeckLbl.textContent = `${pDeckLen} LEFT`;
+      }
+      if (shuffleBtn) {
+        const canShuffle = pDeckLen === 0 && state.player.reserve.length > 0 && !state.isBusy && !state.gameOver;
+        shuffleBtn.disabled = !canShuffle;
+        shuffleBtn.classList.toggle('opacity-40', !canShuffle);
+        shuffleBtn.textContent = canShuffle ? `🔀 Shuffle Deck (+1)` : (pDeckLen > 0 ? `Deck: ${pDeckLen}` : 'Deck Empty');
+      }
+
+      // Enemy deck pile visual
+      const eDeckVis = document.getElementById('enemyDeckVisual');
+      const eDeckLbl = document.getElementById('enemyDeckLabel');
+      if (eDeckLen === 0) {
+        eDeckVis.classList.remove('deck-stack-dark');
+        eDeckVis.classList.add('deck-empty', 'dark');
+        eDeckLbl.textContent = state.enemy.reserve.length > 0 ? 'WAIT' : 'EMPTY';
+      } else {
+        eDeckVis.classList.remove('deck-empty', 'dark');
+        eDeckVis.classList.add('deck-stack-dark');
+        eDeckLbl.textContent = `${eDeckLen} LEFT`;
+      }
+
+      // Hand Tray
+      const handCountText = document.getElementById('handCountText');
+      if (handCountText) {
+        handCountText.textContent = `${state.player.hand.length} Card${state.player.hand.length === 1 ? '' : 's'}`;
+      }
+      const handTray = document.getElementById('handTray');
+      if (handTray) {
+        if (state.player.hand.length === 0) {
+          handTray.innerHTML = `<span class="text-[11px] text-amber-200/50 italic px-2">Hand is empty — ${pDeckLen > 0 ? 'wait for next draw' : 'shuffle deck to draw!'}</span>`;
+        } else {
+          handTray.innerHTML = state.player.hand.map(card => {
+            const isSelected = state.selectedHandId === card.id;
+            const canAfford = card.cost <= state.player.mana;
+            return `
+              <div onclick='selectHandCard("${card.id}")'
+                   ondblclick='quickDeployCard("${card.id}")'
+                   title="${card.name} (Cost: ${card.cost} Mana) — ${canAfford ? 'Click to select & deploy (or double-click)' : 'Not enough Mana!'}"
+                   class="hand-card ${isSelected ? 'hand-card-selected' : ''} ${!canAfford ? 'opacity-50 grayscale-[40%]' : ''} relative flex items-center gap-1.5 px-1.5 py-1 rounded-lg border-2 border-amber-400/90 bg-gradient-to-b from-[#fffdf8] to-[#dec58e] text-amber-950 shadow-lg cursor-pointer shrink-0 w-36 sm:w-40">
+                <!-- Mana Cost Gem -->
+                <span class="absolute -top-2 -left-1.5 z-20 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold border ${canAfford ? 'bg-sky-600 border-sky-200 text-white shadow-[0_0_8px_rgba(56,189,248,0.85)]' : 'bg-slate-700 border-slate-400 text-slate-300'}">${card.cost}</span>
+                <div class="w-10 h-11 rounded overflow-hidden border border-amber-700/40 shrink-0">${getArtSVG(card.art)}</div>
+                <div class="min-w-0 flex-1 leading-tight">
+                  <div class="text-[9px] font-extrabold truncate">${card.name}</div>
+                  <div class="text-[7px] text-amber-600 leading-none">${'★'.repeat(card.stars)}</div>
+                  <div class="flex items-center gap-1.5 mt-0.5 text-[8px] font-extrabold">
+                    <span class="text-sky-800">⚔${card.atk}</span>
+                    <span class="text-rose-700">♥${card.hp}</span>
+                  </div>
+                  <div class="text-[7px] text-amber-800/90 truncate">${card.skill}</div>
+                </div>
+              </div>`;
+          }).join('');
+        }
+      }
+    }
+
+    function buildCardHTML(card, side, slotIdx) {
+      if (!card) {
+        const isDeployReady = side === 'player' && state.phase === 'deploy' && state.selectedHandId && !state.isBusy;
+        const clickAttr = side === 'player' ? `onclick="deployToSlot(${slotIdx})"` : '';
+        return `
+          <div id="slot-${side}-${slotIdx}" ${clickAttr}
+               class="card-slot-empty ${side} ${isDeployReady ? 'slot-deploy-ready' : ''} relative rounded-xl flex flex-col items-center justify-center p-1 h-full min-h-[115px] transition-all">
+            <span class="text-[9px] font-bold ${isDeployReady ? 'text-amber-200' : 'text-slate-500/80'}">[${slotIdx + 1}]</span>
+            <span class="text-[8px] uppercase tracking-wider ${isDeployReady ? 'text-amber-200 font-bold' : 'text-slate-600/70'} mt-0.5">${isDeployReady ? 'DEPLOY' : 'Empty'}</span>
+          </div>`;
+      }
+      const isLight = card.faction === 'light';
+      const starsStr = '★'.repeat(card.stars);
+      const hpPct = Math.max(0, Math.min(100, (card.hp / card.maxHp) * 100));
+
+      return `
+        <div id="slot-${side}-${slotIdx}" onclick='inspectCardById("${card.id}")'
+             class="card-shell ${isLight ? 'card-light' : 'card-dark'} rounded-xl flex flex-col overflow-hidden p-1 h-full min-h-[115px]">
+          <!-- Slot badge -->
+          <span class="absolute -top-2 left-1/2 -translate-x-1/2 z-20 px-1.5 py-0.2 rounded-full text-[8px] font-extrabold ${isLight ? 'bg-amber-950 text-amber-200 border border-amber-400' : 'bg-red-950 text-red-200 border border-red-500'}">[${slotIdx + 1}]</span>
+
+          <!-- Card Name & Rarity -->
+          <div class="text-center pt-0.5 pb-0.5 px-0.5 shrink-0">
+            <div class="text-[8px] sm:text-[9px] font-extrabold leading-tight truncate ${isLight ? 'text-amber-950' : 'text-red-100'}">${card.name}</div>
+            <div class="text-[7px] leading-none text-amber-500 tracking-tighter">${starsStr}</div>
+          </div>
+
+          <!-- Art Frame -->
+          <div class="relative flex-1 min-h-0 rounded-md overflow-hidden border ${isLight ? 'border-amber-700/40' : 'border-red-900/70'}">
+            ${getArtSVG(card.art)}
+            <div class="absolute bottom-0 inset-x-0 bg-black/60 text-[7px] text-center font-bold uppercase tracking-wider py-0.5 ${isLight ? 'text-amber-200' : 'text-rose-200'} truncate px-0.5">
+              ${card.skill}
+            </div>
+          </div>
+
+          <!-- Mini HP Bar -->
+          <div class="w-full h-1 bg-black/60 rounded-full overflow-hidden mt-1 shrink-0">
+            <div class="h-full transition-all duration-300 ${isLight ? 'bg-emerald-500' : 'bg-rose-500'}" style="width:${hpPct}%"></div>
+          </div>
+
+          <!-- ATK & HP Badges -->
+          <div class="flex items-center justify-between mt-0.5 px-0.5 shrink-0">
+            <div class="flex items-center gap-0.5 px-1 py-0.2 rounded bg-sky-950/90 border border-sky-400/70 text-sky-200 text-[8px] sm:text-[9px] font-extrabold">
+              <span class="text-[7px]">⚔</span><span>${card.atk}</span>
+            </div>
+            <div class="flex items-center gap-0.5 px-1 py-0.2 rounded bg-rose-950/90 border border-rose-400/70 text-rose-100 text-[8px] sm:text-[9px] font-extrabold">
+              <span class="text-[7px]">♥</span><span>${Math.max(0, card.hp)}</span>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderFields() {
+      document.getElementById('enemyField').innerHTML = state.enemy.field
+        .map((c, i) => buildCardHTML(c, 'enemy', i)).join('');
+      document.getElementById('playerField').innerHTML = state.player.field
+        .map((c, i) => buildCardHTML(c, 'player', i)).join('');
+      renderHeroBars();
+      renderPiles();
+    }
+
+    function spawnFloatText(el, text, color = '#ff4d4d') {
+      if (!el) return;
+      const span = document.createElement('span');
+      span.className = 'float-num text-sm sm:text-base';
+      span.style.color = color;
+      span.textContent = text;
+      el.appendChild(span);
+      setTimeout(() => span.remove(), 980);
+    }
+
+    /**********************************************************************
+     * 7. CARD INSPECTOR, SHUFFLE & MANUAL DEPLOY
+     **********************************************************************/
+    function findCardById(id) {
+      const pools = [
+        ...state.player.field, ...state.enemy.field,
+        ...state.player.hand, ...state.enemy.hand,
+        ...state.player.deck, ...state.enemy.deck,
+        ...state.player.reserve, ...state.enemy.reserve,
+        ...state.player.grave, ...state.enemy.grave
+      ];
+      return pools.find(c => c && c.id === id);
+    }
+
+    function selectHandCard(cardId) {
+      if (state.isBusy || state.gameOver || state.phase !== 'deploy') return;
+      const target = state.player.hand.find(c => c.id === cardId);
+      if (target && target.cost > state.player.mana) {
+        setBanner(`NEED ${target.cost} MANA TO DEPLOY ${target.name.toUpperCase()} (HAVE ${state.player.mana})`, false);
+        return;
+      }
+      state.selectedHandId = state.selectedHandId === cardId ? null : cardId;
+      const card = state.player.hand.find(c => c.id === state.selectedHandId);
+      if (card) {
+        setBanner(`SELECTED: ${card.name.toUpperCase()} (${card.cost} MANA) — Click an open [1]–[5] slot`, false);
+      } else {
+        setBanner(`TURN ${state.turn} — DEPLOY CARDS OR SHUFFLE DECK`, false);
+      }
+      renderFields();
+    }
+
+    function quickDeployCard(cardId) {
+      if (state.isBusy || state.gameOver || state.phase !== 'deploy') return;
+      const card = state.player.hand.find(c => c.id === cardId);
+      if (!card) return;
+      if (card.cost > state.player.mana) {
+        setBanner(`NEED ${card.cost} MANA TO DEPLOY ${card.name.toUpperCase()} (HAVE ${state.player.mana})`, false);
+        return;
+      }
+      const openIdx = state.player.field.findIndex(c => c === null);
+      if (openIdx === -1) {
+        setBanner("ALL 5 SLOTS ARE FULL!", false);
+        return;
+      }
+      state.selectedHandId = cardId;
+      deployToSlot(openIdx);
+    }
+
+    function deployToSlot(slotIdx) {
+      if (state.isBusy || state.gameOver || state.phase !== 'deploy') return;
+      if (!state.selectedHandId) return;
+      if (state.player.field[slotIdx] !== null) return;
+
+      const handIdx = state.player.hand.findIndex(c => c.id === state.selectedHandId);
+      if (handIdx === -1) return;
+
+      const card = state.player.hand[handIdx];
+      if (card.cost > state.player.mana) {
+        setBanner(`NOT ENOUGH MANA FOR ${card.name.toUpperCase()}!`, false);
+        return;
+      }
+
+      state.player.mana -= card.cost;
+      state.player.hand.splice(handIdx, 1);
+      state.player.field[slotIdx] = card;
+      state.selectedHandId = null;
+
+      sfx.playDeploy();
+      addLog(`Deployed ${card.name} (${card.cost} Mana) to slot [${slotIdx + 1}].`, 'text-amber-200');
+      setBanner(`DEPLOYED ${card.name.toUpperCase()} (-${card.cost} MANA) → SLOT [${slotIdx + 1}]`, false);
+      renderFields();
+
+      const slotEl = document.getElementById(`slot-player-${slotIdx}`);
+      if (slotEl) {
+        const rect = slotEl.getBoundingClientRect();
+        spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#f7d97e', 14);
+      }
+    }
+
+    async function shuffleDeck(side = 'player') {
+      const actor = state[side];
+      if (actor.deck.length > 0 || actor.reserve.length === 0) return false;
+
+      sfx.playShuffle();
+      const visId = side === 'player' ? 'playerDeckBtn' : 'enemyDeckVisual';
+      const visEl = document.getElementById(visId);
+      if (visEl) visEl.classList.add('animate-shuffle');
+
+      await wait(360);
+      actor.deck = shuffleArray([...actor.reserve]);
+      actor.reserve = [];
+
+      // Draw a card immediately upon shuffling (4 -> 5th card rule)
+      let drawn = null;
+      if (actor.deck.length > 0) {
+        drawn = actor.deck.shift();
+        actor.hand.push(drawn);
+      }
+
+      if (visEl) visEl.classList.remove('animate-shuffle');
+      renderFields();
+
+      if (side === 'player') {
+        setBanner(`DECK SHUFFLED • +1 CARD (${drawn ? drawn.name : ''})`, false);
+        addLog(`Deck shuffled! Drew ${drawn ? drawn.name : 'a card'} into hand.`, 'text-amber-300 font-semibold');
+      } else {
+        addLog(`Lord Vane shuffled his deck and drew a card!`, 'text-rose-300');
+      }
+      return true;
+    }
+
+    function drawOneCard(side) {
+      const actor = state[side];
+      if (actor.deck.length > 0 && actor.hand.length < 7) {
+        const card = actor.deck.shift();
+        actor.hand.push(card);
+        if (side === 'player') {
+          addLog(`Drew ${card.name} from deck.`, 'text-amber-100');
+        }
+      }
+    }
+
+    function aiDeployCards() {
+      const enemy = state.enemy;
+      for (let i = 0; i < 5; i++) {
+        if (enemy.field[i] !== null) continue;
+        // Pick the highest-cost affordable card in enemy hand
+        let bestIdx = -1;
+        let bestCost = -1;
+        for (let h = 0; h < enemy.hand.length; h++) {
+          const c = enemy.hand[h];
+          if (c.cost <= enemy.mana && c.cost > bestCost) {
+            bestCost = c.cost;
+            bestIdx = h;
+          }
+        }
+        if (bestIdx === -1) break;
+        const [card] = enemy.hand.splice(bestIdx, 1);
+        enemy.mana -= card.cost;
+        enemy.field[i] = card;
+        addLog(`Lord Vane deployed ${card.name} (${card.cost} Mana) to slot [${i + 1}].`, 'text-rose-200');
+      }
+    }
+
+    function inspectCardById(id) {
+      const card = findCardById(id);
+      if (!card) return;
+      const isLight = card.faction === 'light';
+      const modal = document.getElementById('inspectorModal');
+      const box = document.getElementById('inspectorCard');
+      box.className = `relative w-full max-w-xs rounded-2xl p-4 border-2 shadow-2xl ${isLight ? 'bg-gradient-to-b from-[#fffdf8] to-[#e5d2a7] border-amber-400 text-amber-950' : 'bg-gradient-to-b from-[#2b2030] to-[#120d16] border-red-500 text-red-50'}`;
+      document.getElementById('inspectorContent').innerHTML = `
+        <div class="text-center mb-2">
+          <div class="text-[10px] font-bold uppercase tracking-widest ${isLight ? 'text-amber-700' : 'text-red-400'}">${isLight ? 'Celestial Light' : 'Abyssal Dark'}</div>
+          <h3 class="font-fantasy text-lg font-extrabold">${card.name}</h3>
+          <div class="text-amber-500 text-xs">${'★'.repeat(card.stars)}</div>
+        </div>
+        <div class="w-full h-36 rounded-xl overflow-hidden border ${isLight ? 'border-amber-600/40' : 'border-red-700/60'} mb-3">${getArtSVG(card.art)}</div>
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <div class="rounded-lg bg-black/25 p-2 text-center"><div class="text-[9px] uppercase opacity-75">Attack</div><div class="text-lg font-extrabold">${card.atk}</div></div>
+          <div class="rounded-lg bg-black/25 p-2 text-center"><div class="text-[9px] uppercase opacity-75">Health</div><div class="text-lg font-extrabold">${Math.max(0, card.hp)} / ${card.maxHp}</div></div>
+        </div>
+        <div class="rounded-lg bg-black/20 p-2.5 text-xs">
+          <div class="font-bold uppercase tracking-wider text-[10px] ${isLight ? 'text-amber-800' : 'text-amber-300'} mb-0.5">Skill: ${card.skill}</div>
+          <div class="opacity-90 leading-snug">${card.skillDesc}</div>
+        </div>`;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeInspector() {
+      const modal = document.getElementById('inspectorModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**********************************************************************
+     * 8. COMBAT RESOLUTION (SEQUENTIAL 1 -> 5)
+     **********************************************************************/
+    function checkGameOver() {
+      if (state.enemy.hp <= 0) {
+        state.gameOver = true;
+        state.autoBattle = false;
+        showEndModal(true);
+        return true;
+      }
+      if (state.player.hp <= 0) {
+        state.gameOver = true;
+        state.autoBattle = false;
+        showEndModal(false);
+        return true;
+      }
+      return false;
+    }
+
+    function showEndModal(victory) {
+      sfx.playFanfare(victory);
+      const modal = document.getElementById('endModal');
+      const badge = document.getElementById('endBadge');
+      const title = document.getElementById('endTitle');
+      const sub = document.getElementById('endSubtitle');
+
+      if (victory) {
+        badge.className = "inline-block px-3 py-1 rounded-full text-[10px] font-extrabold tracking-widest uppercase mb-2 bg-amber-500/20 border border-amber-300 text-amber-200";
+        badge.textContent = "Celestial Triumph";
+        title.className = "font-fantasy text-3xl font-extrabold tracking-wider mb-1 text-amber-300";
+        title.textContent = "VICTORY";
+        sub.textContent = "Lord Vane's Abyssal Horde has been vanquished.";
+      } else {
+        badge.className = "inline-block px-3 py-1 rounded-full text-[10px] font-extrabold tracking-widest uppercase mb-2 bg-red-500/20 border border-red-400 text-red-200";
+        badge.textContent = "Darkness Prevails";
+        title.className = "font-fantasy text-3xl font-extrabold tracking-wider mb-1 text-red-400";
+        title.textContent = "DEFEAT";
+        sub.textContent = "The Celestial Sanctum has fallen to the Abyss.";
+      }
+
+      document.getElementById('statTurns').textContent = state.turn;
+      document.getElementById('statDamage').textContent = formatNum(state.stats.damageDealt);
+      document.getElementById('statSlain').textContent = state.stats.cardsSlain;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    async function resolveAttackPhase(attackerSide) {
+      const defenderSide = attackerSide === 'player' ? 'enemy' : 'player';
+      const atkObj = state[attackerSide];
+      const defObj = state[defenderSide];
+      const isLight = attackerSide === 'player';
+
+      for (let slot = 0; slot < 5; slot++) {
+        if (state.gameOver) return;
+        const attacker = atkObj.field[slot];
+        if (!attacker) continue;
+
+        highlightSeq(slot);
+        setTurnPill(`TURN ${state.turn} — ${isLight ? 'LIGHT' : 'ABYSS'} CARD [${slot + 1}] / [5]`, isLight ? 'amber' : 'red');
+        setBanner(`${attacker.skill.toUpperCase()} — Slot ${slot + 1} Attacking`, !isLight);
+
+        const atkEl = document.getElementById(`slot-${attackerSide}-${slot}`);
+        if (atkEl) {
+          atkEl.classList.add(isLight ? 'card-active-light' : 'card-active-dark');
+          atkEl.classList.add(isLight ? 'animate-lunge-up' : 'animate-lunge-down');
+        }
+
+        await wait(220);
+
+        const defender = defObj.field[slot];
+        let dmg = attacker.atk;
+
+        // Bonus damage skill
+        if (attacker.skillType === 'burn') {
+          dmg += 350;
+          addLog(`Skill: ${attacker.name} triggers ${attacker.skill} (+350)!`, isLight ? 'text-amber-300' : 'text-orange-300');
+        }
+
+        sfx.playHit(isLight);
+
+        if (defender) {
+          const defEl = document.getElementById(`slot-${defenderSide}-${slot}`);
+          defender.hp -= dmg;
+          if (isLight) state.stats.damageDealt += dmg;
+
+          if (defEl) {
+            defEl.classList.add('animate-hit');
+            spawnFloatText(defEl, `-${dmg}`, isLight ? '#fde047' : '#ff5252');
+            const rect = defEl.getBoundingClientRect();
+            spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, isLight ? '#ffd966' : '#ff4d4d', 20);
+          }
+          addLog(`[${slot + 1}] ${attacker.name} hits ${defender.name} for ${dmg}.`, isLight ? 'text-amber-100' : 'text-rose-200');
+
+          // Check defender death
+          if (defender.hp <= 0) {
+            sfx.playShatter();
+            if (isLight) state.stats.cardsSlain += 1;
+            if (defEl) defEl.classList.add('animate-shatter');
+            await wait(320);
+            defObj.grave.push(defender);
+            defObj.field[slot] = null;
+          }
+        } else {
+          // Direct Hero Attack!
+          defObj.hp = Math.max(0, defObj.hp - dmg);
+          if (isLight) state.stats.damageDealt += dmg;
+          const targetBar = document.getElementById(defenderSide === 'enemy' ? 'enemyHpBar' : 'playerHpBar');
+          if (targetBar) {
+            const rect = targetBar.getBoundingClientRect();
+            spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, '#ff4d4d', 16);
+          }
+          addLog(`DIRECT! ${attacker.name} hits ${isLight ? 'Lord Vane' : 'Archon Lyra'} for ${dmg}!`, 'text-rose-400 font-bold');
+        }
+
+        // Secondary Skills
+        if (attacker.skillType === 'pierce') {
+          const pDmg = 450;
+          defObj.hp = Math.max(0, defObj.hp - pDmg);
+          if (isLight) state.stats.damageDealt += pDmg;
+          addLog(`Skill: ${attacker.skill} pierces hero for ${pDmg}!`, 'text-sky-300');
+        } else if (attacker.skillType === 'cleave') {
+          [slot - 1, slot + 1].forEach(adj => {
+            if (adj >= 0 && adj < 5 && defObj.field[adj]) {
+              defObj.field[adj].hp -= 350;
+              const adjEl = document.getElementById(`slot-${defenderSide}-${adj}`);
+              if (adjEl) spawnFloatText(adjEl, '-350', '#fb923c');
+              if (defObj.field[adj].hp <= 0) {
+                defObj.grave.push(defObj.field[adj]);
+                defObj.field[adj] = null;
+                if (isLight) state.stats.cardsSlain += 1;
+              }
+            }
+          });
+        } else if (attacker.skillType === 'heal') {
+          const allies = atkObj.field.filter(Boolean).sort((a, b) => (a.hp / a.maxHp) - (b.hp / b.maxHp));
+          if (allies.length > 0) {
+            allies[0].hp = Math.min(allies[0].maxHp, allies[0].hp + 500);
+            sfx.playHeal();
+            const allyIdx = atkObj.field.indexOf(allies[0]);
+            const allyEl = document.getElementById(`slot-${attackerSide}-${allyIdx}`);
+            if (allyEl) {
+              allyEl.classList.add('animate-heal');
+              spawnFloatText(allyEl, '+500', '#4ade80');
+            }
+          }
+        } else if (attacker.skillType === 'shield' || attacker.skillType === 'lifesteal') {
+          attacker.hp = Math.min(attacker.maxHp, attacker.hp + 380);
+          sfx.playHeal();
+          if (atkEl) spawnFloatText(atkEl, '+380', '#4ade80');
+        }
+
+        renderFields();
+        if (checkGameOver()) return;
+        await wait(420);
+
+        if (atkEl) {
+          atkEl.classList.remove('card-active-light', 'card-active-dark', 'animate-lunge-up', 'animate-lunge-down');
+        }
+      }
+    }
+
+    async function playFullTurn() {
+      if (state.isBusy || state.gameOver) return;
+      state.isBusy = true;
+      state.phase = 'attack';
+      state.selectedHandId = null;
+      document.getElementById('playTurnBtn').disabled = true;
+      renderFields();
+      // Auto-mode helper: if player has empty deck & reserve, shuffle; deploy affordable cards
+      if (state.autoBattle) {
+        if (state.player.deck.length === 0 && state.player.reserve.length > 0) {
+          await shuffleDeck('player');
+        }
+        for (let i = 0; i < 5; i++) {
+          if (state.player.field[i] !== null) continue;
+          const idx = state.player.hand.findIndex(c => c.cost <= state.player.mana);
+          if (idx === -1) break;
+          const [card] = state.player.hand.splice(idx, 1);
+          state.player.mana -= card.cost;
+          state.player.field[i] = card;
+        }
+        renderFields();
+        await wait(240);
+      }
+
+      // Enemy shuffle & draw 5th card if deck is empty
+      if (state.enemy.deck.length === 0 && state.enemy.reserve.length > 0) {
+        setBanner("LORD VANE SHUFFLES HIS DECK...", true);
+        await shuffleDeck('enemy');
+        await wait(260);
+      }
+      // Enemy deploys 1–2 cards from hand into open slots
+      aiDeployCards();
+      renderFields();
+      await wait(320);
+
+      // Player attacks 1 -> 5
+      await resolveAttackPhase('player');
+      if (state.gameOver) {
+        state.isBusy = false;
+        return;
+      }
+
+      // Brief pause between sides
+      setBanner("ABYSSAL COUNTERATTACK INCOMING...", true);
+      await wait(420);
+
+      // Enemy attacks 1 -> 5
+      await resolveAttackPhase('enemy');
+      if (state.gameOver) {
+        state.isBusy = false;
+        return;
+      }
+
+      // Next round setup: draw 1 card each & increase/refill Mana
+      state.turn += 1;
+      state.phase = 'deploy';
+      state.player.maxMana = Math.min(MAX_MANA_CAP, state.player.maxMana + 1);
+      state.player.mana = state.player.maxMana;
+      state.enemy.maxMana = Math.min(MAX_MANA_CAP, state.enemy.maxMana + 1);
+      state.enemy.mana = state.enemy.maxMana;
+      drawOneCard('player');
+      drawOneCard('enemy');
+      highlightSeq(-1);
+      setTurnPill(`TURN ${state.turn} — DEPLOY (${state.player.mana}/${state.player.maxMana} MANA)`, 'amber');
+      setBanner(`TURN ${state.turn} — +1 MAX MANA (${state.player.mana}/${state.player.maxMana})`, false);
+      renderFields();
+
+      state.isBusy = false;
+      document.getElementById('playTurnBtn').disabled = false;
+
+      if (state.autoBattle && !state.gameOver) {
+        setTimeout(() => playFullTurn(), 380 / state.speed);
+      }
+    }
+
+    function resetGame() {
+      document.getElementById('endModal').classList.add('hidden');
+      document.getElementById('endModal').classList.remove('flex');
+
+      const pAll = LIGHT_DECK_TEMPLATE.map(cloneCard);
+      const eAll = DARK_DECK_TEMPLATE.map(cloneCard);
+
+      // Starting rule: 4 cards in Hand, 0 cards in Deck, remaining 6 in Reserve waiting to be shuffled!
+      const pHand = pAll.slice(0, 4);
+      const pReserve = pAll.slice(4);
+      const eHand = eAll.slice(0, 4);
+      const eReserve = eAll.slice(4);
+
+      state = {
+        turn: 1,
+        phase: 'deploy',
+        selectedHandId: null,
+        isBusy: false,
+        autoBattle: false,
+        speed: state.speed,
+        gameOver: false,
+        stats: { damageDealt: 0, cardsSlain: 0 },
+        player: { hp: MAX_HERO_HP, maxHp: MAX_HERO_HP, mana: START_MANA, maxMana: START_MANA, deck: [], reserve: pReserve, field: [null, null, null, null, null], hand: pHand, grave: [] },
+        enemy:  { hp: MAX_HERO_HP, maxHp: MAX_HERO_HP, mana: START_MANA, maxMana: START_MANA, deck: [], reserve: eReserve, field: [null, null, null, null, null], hand: eHand, grave: [] }
+      };
+
+      document.getElementById('combatLog').innerHTML = `<div class="text-amber-200/70 italic">Match started! Hand: 4 • Deck: 0 • Mana: ${START_MANA}/${START_MANA}. Click Shuffle Deck or deploy cards you can afford.</div>`;
+      document.getElementById('autoBtn').classList.remove('active-toggle');
+      document.getElementById('playTurnBtn').disabled = false;
+      highlightSeq(-1);
+      setTurnPill(`TURN 1 — DEPLOY (${START_MANA}/${START_MANA} MANA)`, "amber");
+      setBanner(`TURN 1 — ${START_MANA}/${START_MANA} MANA • SHUFFLE DECK OR DEPLOY`, false);
+      renderFields();
+    }
+
+    /**********************************************************************
+     * 9. EVENT LISTENERS & BOOT
+     **********************************************************************/
+    document.getElementById('playTurnBtn').addEventListener('click', () => playFullTurn());
+    document.getElementById('playerDeckBtn').addEventListener('click', () => {
+      if (!state.isBusy && !state.gameOver) shuffleDeck('player');
+    });
+    document.getElementById('shuffleBtn').addEventListener('click', () => {
+      if (!state.isBusy && !state.gameOver) shuffleDeck('player');
+    });
+
+    document.getElementById('autoBtn').addEventListener('click', (e) => {
+      state.autoBattle = !state.autoBattle;
+      e.currentTarget.classList.toggle('active-toggle', state.autoBattle);
+      if (state.autoBattle && !state.isBusy && !state.gameOver) {
+        playFullTurn();
+      }
+    });
+
+    document.getElementById('speedBtn').addEventListener('click', (e) => {
+      state.speed = state.speed === 1 ? 2 : 1;
+      e.currentTarget.textContent = `${state.speed}x`;
+    });
+
+    document.getElementById('restartBtn').addEventListener('click', () => resetGame());
+
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      sfx.muted = !sfx.muted;
+      document.getElementById('muteIcon').textContent = sfx.muted ? '🔇' : '🔊';
+    });
+
+    // Home Screen Controls
+    const homeScreen = document.getElementById('homeScreen');
+    const startGameBtn = document.getElementById('startGameBtn');
+    if (startGameBtn) {
+      startGameBtn.addEventListener('click', () => {
+        sfx.playShuffle();
+        homeScreen.classList.add('hidden-screen');
+        resetGame();
+      });
+    }
+
+    const toggleRulesBtn = document.getElementById('toggleRulesBtn');
+    if (toggleRulesBtn) {
+      toggleRulesBtn.addEventListener('click', () => {
+        const panel = document.getElementById('rulesPanel');
+        if (panel) panel.classList.toggle('hidden');
+      });
+    }
+
+    document.getElementById('homeBtn').addEventListener('click', () => {
+      state.autoBattle = false;
+      document.getElementById('autoBtn').classList.remove('active-toggle');
+      homeScreen.classList.remove('hidden-screen');
+      switchHubTab(currentHubTab || 'home');
+    });
+
+    window.onload = function () {
+      fxLoop();
+      loadPlayerData();
+      resetGame();
+      switchHubTab('home');
+    };
+
+    /**********************************************************************
+     * 10. FULL HUB META-GAME (localStorage persisted)
+     **********************************************************************/
+    const SAVE_KEY = 'celestial_vs_abyss_save_v1';
+    const ALL_TEMPLATES = [...LIGHT_DECK_TEMPLATE, ...DARK_DECK_TEMPLATE];
+    const RUNE_CATALOG = [
+      { id: 'r_fire', name: 'Ember Wrath', elem: 'Fire', desc: '+150 ATK to Light cards', bonusAtk: 150, bonusHp: 0, color: 'text-orange-300' },
+      { id: 'r_water', name: 'Celestial Tide', elem: 'Water', desc: '+300 HP to Light cards', bonusAtk: 0, bonusHp: 300, color: 'text-sky-300' },
+      { id: 'r_earth', name: 'Sanctum Bastion', elem: 'Earth', desc: '+200 HP & +80 ATK', bonusAtk: 80, bonusHp: 200, color: 'text-emerald-300' },
+      { id: 'r_wind', name: 'Seraph Gale', elem: 'Wind', desc: '+120 ATK to all allies', bonusAtk: 120, bonusHp: 0, color: 'text-amber-200' }
+    ];
+    const MAP_STAGES = [
+      { id: '1-1', chapter: 1, name: 'Sunlit Gate', enemyName: 'Acolyte Kael', energy: 5, hp: 10000, gold: 2500, gems: 30, xp: 40, scale: 0.75 },
+      { id: '1-2', chapter: 1, name: 'Ashen Crossing', enemyName: 'Dread Knight', energy: 6, hp: 14000, gold: 3500, gems: 40, xp: 55, scale: 0.88 },
+      { id: '1-3', chapter: 1, name: 'Abyssal Sanctum', enemyName: 'Lord Vane', energy: 8, hp: 20000, gold: 5000, gems: 80, xp: 80, scale: 1.0, boss: true },
+      { id: '2-1', chapter: 2, name: 'Obsidian Spire', enemyName: 'Shadow Wyrm', energy: 8, hp: 23000, gold: 6500, gems: 60, xp: 95, scale: 1.08 },
+      { id: '2-2', chapter: 2, name: 'Throne of Ash', enemyName: 'Malakor', energy: 10, hp: 28000, gold: 9000, gems: 120, xp: 130, scale: 1.2, boss: true }
+    ];
+    const ARENA_OPPONENTS = [
+      { id: 'a1', rank: 412, name: 'Valkyrie Sera', power: '18.4k', hp: 16000, scale: 0.9, honor: 45 },
+      { id: 'a2', rank: 289, name: 'Baron Malrik', power: '21.2k', hp: 19000, scale: 1.0, honor: 65 },
+      { id: 'a3', rank: 147, name: 'Arch-Demon Vane', power: '25.8k', hp: 23000, scale: 1.12, honor: 95 }
+    ];
+
+    let playerData = null;
+    let currentHubTab = 'home';
+    let currentBattleContext = null; // { mode: 'quick'|'map'|'arena', stageId?, opp? }
+    let templeTargetUid = null;
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 2400);
+    }
+
+    function defaultPlayerData() {
+      const starter = LIGHT_DECK_TEMPLATE.map((t, i) => ({
+        uid: `ow_${i + 1}`, templateIdx: i, level: 1, xp: 0
+      }));
+      return {
+        level: 1, xp: 0, gold: 25000, gems: 600, honor: 150,
+        energy: 60, maxEnergy: 60, maxDeckCost: 45, arenaRank: 500, arenaTickets: 5,
+        collection: starter,
+        activeDeckIds: starter.slice(0, 10).map(c => c.uid),
+        ownedRunes: ['r_fire'],
+        equippedRunes: ['r_fire'],
+        mapProgress: {},
+        lastDailySummon: ''
+      };
+    }
+
+    function loadPlayerData() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        playerData = raw ? { ...defaultPlayerData(), ...JSON.parse(raw) } : defaultPlayerData();
+      } catch (e) {
+        playerData = defaultPlayerData();
+      }
+      renderHubResources();
+    }
+
+    function savePlayerData() {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(playerData)); } catch (e) {}
+      renderHubResources();
+    }
+
+    function getOwnedStats(inst) {
+      const tpl = ALL_TEMPLATES[inst.templateIdx] || LIGHT_DECK_TEMPLATE[0];
+      const mult = 1 + (inst.level - 1) * 0.08;
+      return {
+        ...tpl, uid: inst.uid, level: inst.level, xp: inst.xp,
+        atk: Math.round(tpl.atk * mult),
+        hp: Math.round(tpl.hp * mult),
+        maxHp: Math.round(tpl.hp * mult)
+      };
+    }
+
+    function getActiveDeckCost() {
+      return playerData.activeDeckIds.reduce((sum, uid) => {
+        const inst = playerData.collection.find(c => c.uid === uid);
+        return sum + (inst ? getOwnedStats(inst).cost : 0);
+      }, 0);
+    }
+
+    function getDeckPower() {
+      return playerData.activeDeckIds.reduce((sum, uid) => {
+        const inst = playerData.collection.find(c => c.uid === uid);
+        if (!inst) return sum;
+        const s = getOwnedStats(inst);
+        return sum + s.atk + Math.round(s.hp * 0.4);
+      }, 0);
+    }
+
+    function renderHubResources() {
+      if (!playerData) return;
+      document.getElementById('hubLevelBadge').textContent = playerData.level;
+      document.getElementById('hubXpBar').style.width = `${Math.min(100, (playerData.xp / (playerData.level * 100)) * 100)}%`;
+      document.getElementById('resEnergy').textContent = `${playerData.energy}/${playerData.maxEnergy}`;
+      document.getElementById('resGold').textContent = playerData.gold.toLocaleString();
+      document.getElementById('resGems').textContent = playerData.gems.toLocaleString();
+    }
+
+    function switchHubTab(tab) {
+      currentHubTab = tab;
+      document.querySelectorAll('.hub-tab').forEach(btn => {
+        btn.classList.toggle('hub-tab-active', btn.dataset.tab === tab);
+      });
+      const el = document.getElementById('hubContent');
+      if (!el) return;
+      if (tab === 'home') renderHomeTab(el);
+      else if (tab === 'map') renderMapTab(el);
+      else if (tab === 'deck') renderDeckTab(el);
+      else if (tab === 'temple') renderTempleTab(el);
+      else if (tab === 'store') renderStoreTab(el);
+      else if (tab === 'arena') renderArenaTab(el);
+    }
+
+    document.querySelectorAll('.hub-tab').forEach(btn => {
+      btn.addEventListener('click', () => { sfx.playDeploy(); switchHubTab(btn.dataset.tab); });
+    });
+
+    function renderHomeTab(el) {
+      const stars = Object.values(playerData.mapProgress).reduce((a, b) => a + b, 0);
+      el.innerHTML = `
+        <div class="text-center mb-4">
+          <div class="w-16 h-16 mx-auto mb-2 crest-glow">
+            <svg viewBox="0 0 120 120" class="w-full h-full"><circle cx="60" cy="60" r="50" fill="rgba(15,11,18,0.8)" stroke="#f7d97e" stroke-width="2"/><path d="M58 28 C34 28,20 44,24 68 C34 58,44 58,56 68 Z" fill="#f7d97e"/><path d="M62 28 C86 28,100 44,96 68 C86 58,76 58,64 68 Z" fill="#ef4444"/><path d="M60 18 L64 34 L61 84 L60 100 L59 84 L56 34 Z" fill="#fff"/></svg>
+          </div>
+          <h1 class="font-fantasy text-2xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-b from-amber-100 via-amber-300 to-amber-600">CELESTIAL VS ABYSS</h1>
+          <p class="text-[11px] text-amber-100/75 mt-1">Deck Power <strong class="text-amber-300">${getDeckPower().toLocaleString()}</strong> • Cost <strong class="text-sky-300">${getActiveDeckCost()}/${playerData.maxDeckCost}</strong> • Rank <strong class="text-rose-300">#${playerData.arenaRank}</strong></p>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 mb-3">
+          <button onclick="launchBattle({mode:'quick'})" class="btn-gold col-span-2 py-3 rounded-xl font-fantasy text-sm font-extrabold uppercase tracking-wider">⚔ Quick Battle (5-Slot Duel)</button>
+          <button onclick="switchHubTab('map')" class="btn-obsidian p-3 rounded-xl text-left"><div class="text-base">🗺️</div><div class="font-fantasy text-xs font-bold text-amber-200 mt-1">Campaign Map</div><div class="text-[10px] text-slate-400">${stars}/${MAP_STAGES.length * 3} ★ Cleared</div></button>
+          <button onclick="switchHubTab('arena')" class="btn-obsidian p-3 rounded-xl text-left"><div class="text-base">🏆</div><div class="font-fantasy text-xs font-bold text-rose-200 mt-1">Arena (Local Bot)</div><div class="text-[10px] text-slate-400">Rank #${playerData.arenaRank} • ${playerData.arenaTickets} Tickets</div></button>
+          <button onclick="switchHubTab('deck')" class="btn-obsidian p-3 rounded-xl text-left"><div class="text-base">🃏</div><div class="font-fantasy text-xs font-bold text-sky-200 mt-1">Deck & Runes</div><div class="text-[10px] text-slate-400">${playerData.activeDeckIds.length}/10 Cards Equipped</div></button>
+          <button onclick="switchHubTab('temple')" class="btn-obsidian p-3 rounded-xl text-left"><div class="text-base">⛩️</div><div class="font-fantasy text-xs font-bold text-emerald-200 mt-1">Temple Forge</div><div class="text-[10px] text-slate-400">Enhance & Dismantle</div></button>
+        </div>
+        <div class="rounded-xl bg-black/50 border border-amber-500/25 p-2.5 text-[10px] text-slate-300 leading-relaxed">
+          <strong class="text-amber-300">Note (Backend Needed):</strong> Progress saves locally in your browser (<code>localStorage</code>). Real live PvP matchmaking, server-verified leaderboards, and real-money gem payments require a backend API.
+        </div>`;
+    }
+
+    function renderMapTab(el) {
+      el.innerHTML = `<h2 class="font-fantasy text-lg font-bold text-amber-200 mb-3">Campaign Map</h2><div class="space-y-2.5">` +
+        MAP_STAGES.map(s => {
+          const stars = playerData.mapProgress[s.id] || 0;
+          return `<div class="rounded-xl bg-black/60 border ${s.boss ? 'border-red-500/60' : 'border-amber-500/35'} p-3 flex items-center justify-between gap-2">
+            <div><div class="text-[10px] font-bold uppercase ${s.boss ? 'text-red-400' : 'text-amber-300'}">${s.id} ${s.boss ? '• BOSS' : ''} • ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+            <div class="font-fantasy text-sm font-bold text-white">${s.name}</div>
+            <div class="text-[10px] text-slate-400">Vs. ${s.enemyName} • Reward: ${s.gold}g, ${s.gems}💎</div></div>
+            <button onclick='launchStage("${s.id}")' class="btn-gold px-3 py-2 rounded-lg text-[11px] font-extrabold shrink-0">⚡${s.energy} Fight</button></div>`;
+        }).join('') + `</div>`;
+    }
+
+    function renderDeckTab(el) {
+      const cost = getActiveDeckCost();
+      const runesHtml = RUNE_CATALOG.map(r => {
+        const owned = playerData.ownedRunes.includes(r.id);
+        const eq = playerData.equippedRunes.includes(r.id);
+        return `<button onclick='toggleRune("${r.id}")' ${owned ? '' : 'disabled'} class="p-2 rounded-lg border text-left text-[10px] ${eq ? 'bg-amber-950/80 border-amber-300' : 'bg-black/50 border-slate-700'} ${owned ? '' : 'opacity-40'}">
+          <div class="font-bold ${r.color}">${r.elem}: ${r.name}</div><div class="text-slate-300">${owned ? (eq ? 'EQUIPPED' : 'Tap to Equip') : 'Locked (Store)'}</div></button>`;
+      }).join('');
+      const cardsHtml = playerData.collection.map(inst => {
+        const c = getOwnedStats(inst);
+        const inDeck = playerData.activeDeckIds.includes(inst.uid);
+        return `<div onclick='toggleDeckCard("${inst.uid}")' class="p-2 rounded-xl border cursor-pointer flex items-center gap-2 ${inDeck ? 'bg-amber-950/60 border-amber-300' : 'bg-black/50 border-slate-700'}">
+          <div class="w-10 h-11 rounded overflow-hidden shrink-0">${getArtSVG(c.art)}</div>
+          <div class="min-w-0 flex-1 leading-tight"><div class="text-[10px] font-extrabold text-amber-100 truncate">${c.name} <span class="text-emerald-300">Lv.${c.level}</span></div>
+          <div class="text-[9px] text-sky-300">Cost ${c.cost} • ⚔${c.atk} ♥${c.hp}</div>
+          <div class="text-[8px] font-bold ${inDeck ? 'text-amber-300' : 'text-slate-400'}">${inDeck ? 'IN DECK' : 'Tap to Add'}</div></div></div>`;
+      }).join('');
+      el.innerHTML = `<div class="flex items-center justify-between mb-2"><h2 class="font-fantasy text-lg font-bold text-amber-200">Deck Builder</h2>
+        <span class="text-xs font-extrabold ${cost > playerData.maxDeckCost ? 'text-red-400' : 'text-sky-300'}">Cost: ${cost}/${playerData.maxDeckCost} • ${playerData.activeDeckIds.length}/10</span></div>
+        <div class="grid grid-cols-2 gap-1.5 mb-3">${runesHtml}</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${cardsHtml}</div>`;
+    }
+
+    function renderTempleTab(el) {
+      if (!templeTargetUid || !playerData.collection.some(c => c.uid === templeTargetUid)) {
+        templeTargetUid = playerData.collection[0]?.uid;
+      }
+      const inst = playerData.collection.find(c => c.uid === templeTargetUid);
+      const t = inst ? getOwnedStats(inst) : null;
+      const upCost = inst ? inst.level * 1500 : 0;
+      el.innerHTML = `<h2 class="font-fantasy text-lg font-bold text-amber-200 mb-2">Temple Forge</h2>` +
+        (t ? `<div class="rounded-xl bg-black/60 border border-amber-400/50 p-3 mb-3 flex items-center gap-3">
+          <div class="w-16 h-16 rounded-lg overflow-hidden border border-amber-400/60 shrink-0">${getArtSVG(t.art)}</div>
+          <div class="flex-1 min-w-0"><div class="font-fantasy text-sm font-bold text-amber-100 truncate">${t.name} <span class="text-emerald-300">Lv.${t.level}</span></div>
+          <div class="text-xs text-slate-300">⚔ ${t.atk} • ♥ ${t.hp}</div>
+          <div class="flex gap-2 mt-2">
+            <button onclick="enhanceTargetCard()" class="btn-gold px-3 py-1.5 rounded-lg text-[10px] font-extrabold">⬆ Enhance (${upCost}g)</button>
+            <button onclick="dismantleTargetCard()" class="btn-obsidian px-3 py-1.5 rounded-lg text-[10px] font-bold text-rose-300">Dismantle (+1,200g)</button>
+          </div></div></div>` : '') +
+        `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">` + playerData.collection.map(cInst => {
+          const c = getOwnedStats(cInst);
+          return `<button onclick='templeTargetUid="${cInst.uid}";switchHubTab("temple")' class="p-2 rounded-lg border text-left ${cInst.uid === templeTargetUid ? 'bg-amber-950/70 border-amber-300' : 'bg-black/50 border-slate-700'}">
+            <div class="text-[10px] font-bold text-amber-100 truncate">${c.name}</div><div class="text-[9px] text-emerald-300">Lv.${c.level} • ⚔${c.atk}</div></button>`;
+        }).join('') + `</div>`;
+    }
+
+    function renderStoreTab(el) {
+      const today = new Date().toDateString();
+      const freeReady = playerData.lastDailySummon !== today;
+      el.innerHTML = `<h2 class="font-fantasy text-lg font-bold text-amber-200 mb-3">Summon Store</h2>
+        <div class="space-y-2.5">
+          <div class="rounded-xl bg-black/60 border border-amber-500/40 p-3 flex items-center justify-between"><div><div class="font-fantasy text-sm font-bold text-amber-200">Basic Summon</div><div class="text-[10px] text-slate-400">1x Random Light/Dark Card</div></div>
+            <button onclick="summonPack('basic')" class="btn-gold px-3 py-2 rounded-lg text-xs font-extrabold">${freeReady ? 'FREE DAILY' : '5,000g'}</button></div>
+          <div class="rounded-xl bg-black/60 border border-sky-400/50 p-3 flex items-center justify-between"><div><div class="font-fantasy text-sm font-bold text-sky-200">Celestial / Abyss Pack</div><div class="text-[10px] text-slate-400">Guaranteed 4★–6★ Dragon/Angel</div></div>
+            <button onclick="summonPack('premium')" class="btn-gold px-3 py-2 rounded-lg text-xs font-extrabold">200 💎</button></div>
+          <div class="rounded-xl bg-black/60 border border-emerald-400/40 p-3 flex items-center justify-between"><div><div class="font-fantasy text-sm font-bold text-emerald-200">Rune Shrine</div><div class="text-[10px] text-slate-400">Unlock a random elemental Rune</div></div>
+            <button onclick="summonRune()" class="btn-obsidian px-3 py-2 rounded-lg text-xs font-extrabold text-amber-200">4,000g</button></div>
+        </div>
+        <div class="mt-3 text-[10px] text-slate-400">Honor Shop & real-money Gem top-ups require a backend server.</div>`;
+    }
+
+    function renderArenaTab(el) {
+      el.innerHTML = `<div class="flex items-center justify-between mb-3"><h2 class="font-fantasy text-lg font-bold text-rose-200">Arena Ladder (Local)</h2>
+        <span class="text-xs font-bold text-amber-300">Tickets: ${playerData.arenaTickets} • Honor: ${playerData.honor}</span></div>
+        <div class="space-y-2.5">` + ARENA_OPPONENTS.map(o => `<div class="rounded-xl bg-black/60 border border-red-500/40 p-3 flex items-center justify-between">
+          <div><div class="text-[10px] font-bold text-red-400">Rank #${o.rank} • Power ${o.power}</div><div class="font-fantasy text-sm font-bold text-white">${o.name}</div><div class="text-[10px] text-amber-300">Win: +${o.honor} Honor</div></div>
+          <button onclick='launchArena("${o.id}")' class="btn-gold px-3 py-2 rounded-lg text-xs font-extrabold">Duel</button></div>`).join('') +
+        `</div>`;
+    }
+
+    function toggleDeckCard(uid) {
+      const idx = playerData.activeDeckIds.indexOf(uid);
+      if (idx !== -1) {
+        if (playerData.activeDeckIds.length <= 4) { showToast('Deck needs at least 4 cards!'); return; }
+        playerData.activeDeckIds.splice(idx, 1);
+      } else {
+        if (playerData.activeDeckIds.length >= 10) { showToast('Max 10 cards in deck!'); return; }
+        const inst = playerData.collection.find(c => c.uid === uid);
+        if (getActiveDeckCost() + getOwnedStats(inst).cost > playerData.maxDeckCost) { showToast('Exceeds Deck Cost Cap!'); return; }
+        playerData.activeDeckIds.push(uid);
+      }
+      sfx.playDeploy(); savePlayerData(); switchHubTab('deck');
+    }
+
+    function toggleRune(runeId) {
+      const i = playerData.equippedRunes.indexOf(runeId);
+      if (i !== -1) playerData.equippedRunes.splice(i, 1);
+      else if (playerData.equippedRunes.length < 4) playerData.equippedRunes.push(runeId);
+      savePlayerData(); switchHubTab('deck');
+    }
+
+    function enhanceTargetCard() {
+      const inst = playerData.collection.find(c => c.uid === templeTargetUid);
+      if (!inst || inst.level >= 15) { showToast('Card is max level!'); return; }
+      const cost = inst.level * 1500;
+      if (playerData.gold < cost) { showToast('Not enough Gold!'); return; }
+      playerData.gold -= cost; inst.level += 1;
+      sfx.playHeal(); showToast(`Enhanced to Lv.${inst.level}!`);
+      savePlayerData(); switchHubTab('temple');
+    }
+
+    function dismantleTargetCard() {
+      if (playerData.collection.length <= 5) { showToast('Keep at least 5 cards!'); return; }
+      if (playerData.activeDeckIds.includes(templeTargetUid)) { showToast('Remove from active deck first!'); return; }
+      playerData.collection = playerData.collection.filter(c => c.uid !== templeTargetUid);
+      playerData.gold += 1200; sfx.playShatter(); showToast('Dismantled for +1,200 Gold!');
+      savePlayerData(); switchHubTab('temple');
+    }
+
+    function summonPack(type) {
+      const today = new Date().toDateString();
+      if (type === 'basic') {
+        if (playerData.lastDailySummon === today) {
+          if (playerData.gold < 5000) { showToast('Not enough Gold!'); return; }
+          playerData.gold -= 5000;
+        } else playerData.lastDailySummon = today;
+      } else {
+        if (playerData.gems < 200) { showToast('Not enough Gems!'); return; }
+        playerData.gems -= 200;
+      }
+      const idx = Math.floor(Math.random() * ALL_TEMPLATES.length);
+      const newCard = { uid: `ow_${Date.now()}_${Math.floor(Math.random() * 999)}`, templateIdx: idx, level: 1, xp: 0 };
+      playerData.collection.push(newCard);
+      sfx.playFanfare(true);
+      showToast(`Summoned: ${ALL_TEMPLATES[idx].name}!`);
+      savePlayerData(); switchHubTab('store');
+    }
+
+    function summonRune() {
+      const locked = RUNE_CATALOG.filter(r => !playerData.ownedRunes.includes(r.id));
+      if (!locked.length) { showToast('All Runes unlocked!'); return; }
+      if (playerData.gold < 4000) { showToast('Not enough Gold!'); return; }
+      playerData.gold -= 4000;
+      const pick = locked[Math.floor(Math.random() * locked.length)];
+      playerData.ownedRunes.push(pick.id);
+      sfx.playHeal(); showToast(`Unlocked Rune: ${pick.name}!`);
+      savePlayerData(); switchHubTab('store');
+    }
+
+    function launchStage(stageId) {
+      const st = MAP_STAGES.find(s => s.id === stageId);
+      if (!st) return;
+      if (playerData.energy < st.energy) { showToast('Not enough Energy!'); return; }
+      playerData.energy -= st.energy; savePlayerData();
+      launchBattle({ mode: 'map', stage: st });
+    }
+
+    function launchArena(oppId) {
+      if (playerData.arenaTickets <= 0) { showToast('No Arena tickets left!'); return; }
+      const opp = ARENA_OPPONENTS.find(o => o.id === oppId);
+      if (!opp) return;
+      playerData.arenaTickets -= 1; savePlayerData();
+      launchBattle({ mode: 'arena', opp });
+    }
+
+    function launchBattle(ctx) {
+      currentBattleContext = ctx;
+      sfx.playShuffle();
+      homeScreen.classList.add('hidden-screen');
+      resetGame();
+      // Inject player's upgraded deck + equipped runes into the battle
+      let bonusAtk = 0, bonusHp = 0;
+      playerData.equippedRunes.forEach(rid => {
+        const r = RUNE_CATALOG.find(x => x.id === rid);
+        if (r) { bonusAtk += r.bonusAtk; bonusHp += r.bonusHp; }
+      });
+      const built = playerData.activeDeckIds.map(uid => {
+        const inst = playerData.collection.find(c => c.uid === uid);
+        if (!inst) return null;
+        const s = getOwnedStats(inst);
+        return cloneCard({ ...s, atk: s.atk + bonusAtk, hp: s.hp + bonusHp });
+      }).filter(Boolean);
+      if (built.length >= 4) {
+        state.player.hand = built.slice(0, 4);
+        state.player.reserve = built.slice(4);
+      }
+      if (ctx.mode === 'map' && ctx.stage) {
+        state.enemy.hp = state.enemy.maxHp = ctx.stage.hp;
+        setBanner(`STAGE ${ctx.stage.id}: ${ctx.stage.name.toUpperCase()}`, false);
+      } else if (ctx.mode === 'arena' && ctx.opp) {
+        state.enemy.hp = state.enemy.maxHp = ctx.opp.hp;
+        setBanner(`ARENA: VS ${ctx.opp.name.toUpperCase()}`, false);
+      }
+      renderFields();
+    }
+
+    // Wrap showEndModal to award victory loot
+    const _origShowEndModal = showEndModal;
+    showEndModal = function(victory) {
+      if (victory && currentBattleContext) {
+        if (currentBattleContext.mode === 'map' && currentBattleContext.stage) {
+          const st = currentBattleContext.stage;
+          playerData.gold += st.gold; playerData.gems += st.gems; playerData.xp += st.xp;
+          playerData.mapProgress[st.id] = 3;
+          showToast(`Victory! +${st.gold}g, +${st.gems}💎, +${st.xp} XP`);
+        } else if (currentBattleContext.mode === 'arena' && currentBattleContext.opp) {
+          playerData.honor += currentBattleContext.opp.honor;
+          playerData.arenaRank = Math.min(playerData.arenaRank, currentBattleContext.opp.rank);
+          showToast(`Arena Win! Rank #${playerData.arenaRank} (+${currentBattleContext.opp.honor} Honor)`);
+        } else {
+          playerData.gold += 1000;
+        }
+        if (playerData.xp >= playerData.level * 100) {
+          playerData.xp -= playerData.level * 100;
+          playerData.level += 1; playerData.maxDeckCost += 3;
+          playerData.energy = playerData.maxEnergy;
+        }
+        savePlayerData();
+      }
+      _origShowEndModal(victory);
+    };
+  </script>
+</body>
+</html>
